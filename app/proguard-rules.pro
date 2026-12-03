@@ -1,0 +1,3 @@
+-keep class com.notifyguard.app.shizuku.ShellService { *; }
+-keep class com.notifyguard.app.shizuku.IShellService** { *; }
+-keep class rikka.shizuku.** { *; }

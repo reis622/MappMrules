@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MappMrules</string>
+    <string name="widget_label">MappMrules grubu</string>
+    <string name="widget_description">Seçtiğin grubun uygulamalarını ana ekranda göster ve tek dokunuşla aç</string>
+    <string name="widget_default_title">MappMrules</string>
+    <string name="widget_default_subtitle">Grup klasörü</string>
+    <string name="widget_empty_no_groups">Henüz grup yok. MappMrules uygulamasında bir grup oluşturduğunda burada otomatik görünür.</string>
+    <string name="widget_empty_group">Bu grupta uygulama yok. Eklemek için dokun.</string>
+    <string name="widget_configure_title">Widget için grup seç</string>
+</resources>
