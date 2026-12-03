@@ -1,0 +1,1 @@
+Groups, home-screen widget, bulk uninstall, plainer texts. Renamed from Notify Guard to MappMrules (same package, updates in place).

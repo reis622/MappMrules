@@ -1,0 +1,10 @@
+MappMrules gives you per-app control over notifications.
+
+• Mute an app permanently or for a set time; muted notifications are kept in a searchable history and a digest.
+• Choose how an app alerts you and filter by keyword allow/block lists.
+• Put apps into groups, apply a rule to a whole group and open them from a home-screen widget.
+• Scheduled profiles (work, sleep, weekend) apply rules automatically at set hours and days.
+• Weekly and monthly Wi-Fi/mobile data usage per app.
+• With the optional Shizuku service you can also freeze or hide apps, cut an app's internet access and uninstall several apps at once.
+
+MappMrules has no ads, no analytics and does not request the internet permission. Notification access is needed to mute notifications.

@@ -1,0 +1,1 @@
+Gruplar, ana ekran widget'ı, toplu kaldırma, sadeleşen metinler. Notify Guard adı MappMrules oldu (paket aynı, güncelleme yerinde olur).

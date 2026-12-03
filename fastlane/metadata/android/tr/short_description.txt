@@ -1,0 +1,1 @@
+Uygulama bazlı bildirim kuralları: sustur, ertele, grupla, zamanla

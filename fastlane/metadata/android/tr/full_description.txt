@@ -1,0 +1,10 @@
+MappMrules, bildirimleri uygulama bazında yönetmeni sağlar.
+
+• Bir uygulamayı kalıcı ya da belirli süre sustur; susturulan bildirimler aranabilir geçmişte ve toplu özette saklanır.
+• Uygulamanın nasıl uyaracağını seç, anahtar kelime beyaz/kara listeleriyle süz.
+• Uygulamaları gruplara ayır, kuralı tüm gruba uygula ve ana ekran widget'ından aç.
+• Zamanlanmış profiller (çalışma, uyku, hafta sonu) kuralları belirlediğin saat ve günlerde otomatik uygular.
+• Uygulama başına haftalık ve aylık Wi-Fi/mobil veri kullanımı.
+• İsteğe bağlı Shizuku ile uygulamaları dondurabilir ya da gizleyebilir, internet erişimini kesebilir ve birden çok uygulamayı tek seferde kaldırabilirsin.
+
+MappMrules reklam ve analiz içermez, internet izni istemez. Bildirimleri susturmak için bildirim erişimi gerekir.
