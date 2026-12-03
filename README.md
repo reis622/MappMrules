@@ -8,6 +8,10 @@ Android app for per-app notification rules — Android'de uygulama bazlı bildir
 - Package: `com.notifyguard.app` · Version 0.2.0 (versionCode 2) · minSdk 26
 - No internet permission, no ads, no analytics.
 
+## Languages
+
+Turkish (default, `res/values`) and English (`res/values-en`). All user-visible text lives in `strings.xml`.
+
 ## Build
 
 JDK 17+ and the Android SDK are required.

@@ -1,5 +1,8 @@
 package com.notifyguard.app.shizuku
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.os.Build
 import android.os.Process
 import android.util.Log
@@ -20,24 +23,24 @@ object PackageController {
     /** Geçerli kullanıcı (iş profili / ikinci kullanıcı desteği için 0 sabit değil). */
     private val user: Int get() = Process.myUid() / 100_000
 
-    suspend fun suspendPkg(pkg: String) = run("pm suspend --user $user $pkg", "Uygulama dondurulamadı")
-    suspend fun unsuspendPkg(pkg: String) = run("pm unsuspend --user $user $pkg", "Uygulama yeniden açılamadı")
-    suspend fun hidePkg(pkg: String) = run("pm disable-user --user $user $pkg", "Uygulama gizlenemedi")
-    suspend fun unhidePkg(pkg: String) = run("pm enable --user $user $pkg", "Uygulama yeniden gösterilemedi")
+    suspend fun suspendPkg(pkg: String) = run("pm suspend --user $user $pkg", Tx.t(R.string.err_freeze))
+    suspend fun unsuspendPkg(pkg: String) = run("pm unsuspend --user $user $pkg", Tx.t(R.string.err_unfreeze))
+    suspend fun hidePkg(pkg: String) = run("pm disable-user --user $user $pkg", Tx.t(R.string.err_hide))
+    suspend fun unhidePkg(pkg: String) = run("pm enable --user $user $pkg", Tx.t(R.string.err_unhide))
 
     /** Kullanıcı uygulamasını geçerli kullanıcı için sessizce kaldırır (sistem uygulamaları çağıran tarafta elenir). */
     suspend fun uninstall(pkg: String): OpResult {
         val r = ShizukuBridge.exec("pm uninstall --user $user $pkg")
         val ok = r.code == 0 && r.out.contains("Success", ignoreCase = true)
         if (!ok) logFail("uninstall $pkg", r)
-        return if (ok) OpResult(true, "Kaldırıldı") else OpResult(false, "Kaldırılamadı")
+        return if (ok) OpResult(true, Tx.t(R.string.uninstalled)) else OpResult(false, Tx.t(R.string.uninstall_failed))
     }
 
     private suspend fun run(cmd: String, failMsg: String): OpResult {
         val r = ShizukuBridge.exec(cmd)
         if (!r.ok) logFail(cmd.substringBefore(" --"), r)
-        return if (r.ok) OpResult(true, "Tamam")
-        else OpResult(false, "$failMsg. Telefon üreticisi bu işleme izin vermiyor olabilir.")
+        return if (r.ok) OpResult(true, Tx.t(R.string.ok))
+        else OpResult(false, Tx.t(R.string.err_vendor_blocks, failMsg))
     }
 }
 
@@ -45,16 +48,16 @@ object NetworkController {
     val supported: Boolean get() = Build.VERSION.SDK_INT >= 33
 
     suspend fun setBlocked(pkg: String, uid: Int, blocked: Boolean): OpResult {
-        if (!supported) return OpResult(false, "İnternet kesme Android 13 ve üzeri sürümlerde kullanılabilir")
-        if (uid % 100_000 < 10_000) return OpResult(false, "Sistem uygulamalarında internet kesilemez")
+        if (!supported) return OpResult(false, Tx.t(R.string.net_needs_a13))
+        if (uid % 100_000 < 10_000) return OpResult(false, Tx.t(R.string.net_no_system))
         if (blocked) {
             val c = ShizukuBridge.exec("cmd connectivity set-chain3-enabled true")
-            if (!c.ok) { logFail("net-enable", c); return OpResult(false, "İnternet kesme bu telefonda desteklenmiyor olabilir") }
+            if (!c.ok) { logFail("net-enable", c); return OpResult(false, Tx.t(R.string.net_unsupported)) }
         }
         val r = ShizukuBridge.exec("cmd connectivity set-package-networking-enabled ${!blocked} $pkg")
         if (!r.ok) logFail("net-rule", r)
-        return if (r.ok) OpResult(true, if (blocked) "İnternet kesildi" else "İnternet açıldı")
-        else OpResult(false, if (blocked) "İnternet kesilemedi" else "İnternet yeniden açılamadı")
+        return if (r.ok) OpResult(true, if (blocked) Tx.t(R.string.net_blocked) else Tx.t(R.string.net_unblocked))
+        else OpResult(false, if (blocked) Tx.t(R.string.net_block_failed) else Tx.t(R.string.net_unblock_failed))
     }
 }
 
@@ -64,9 +67,9 @@ object ShizukuChannelController {
     /** Kanalları yedekleyip seçilen şekle çeker. */
     suspend fun apply(pkg: String, uid: Int, mode: AlertMode, dao: ChannelBackupDao): OpResult {
         val raw = ShizukuBridge.withService { it.applyChannelMode(pkg, uid, modeCode(mode)) }
-            ?: return OpResult(false, "Shizuku hazır değil")
+            ?: return OpResult(false, Tx.t(R.string.shizuku_not_ready))
         val o = JSONObject(raw)
-        if (!o.optBoolean("ok")) { Log.w(TAG, "channel apply: ${o.optString("error")}"); return OpResult(false, "Telefon bu uygulamanın bildirim ayarını değiştirmeye izin vermedi") }
+        if (!o.optBoolean("ok")) { Log.w(TAG, "channel apply: ${o.optString("error")}"); return OpResult(false, Tx.t(R.string.err_channel_denied)) }
         val arr = o.getJSONArray("backup")
         val rows = (0 until arr.length()).map { arr.getJSONObject(it) }.map {
             ChannelBackupEntity(pkg, it.getString("id"), it.getInt("importance"),
@@ -75,13 +78,13 @@ object ShizukuChannelController {
         }
         dao.insertIfAbsent(rows) // yalnızca ilk (orijinal) değerler saklanır
         val changed = o.optInt("changed")
-        return if (changed == 0) OpResult(false, "Uygulama henüz bildirim göndermediği için ayar ilk bildirimde uygulanacak")
-        else OpResult(true, "Bildirim şekli ayarlandı")
+        return if (changed == 0) OpResult(false, Tx.t(R.string.channel_applied_later))
+        else OpResult(true, Tx.t(R.string.channel_applied))
     }
 
     suspend fun restore(pkg: String, uid: Int, dao: ChannelBackupDao): OpResult {
         val rows = dao.forPackage(pkg)
-        if (rows.isEmpty()) return OpResult(true, "Yedek yok")
+        if (rows.isEmpty()) return OpResult(true, Tx.t(R.string.channel_no_backup))
         val json = JSONArray().apply {
             rows.forEach {
                 put(JSONObject().put("id", it.channelId).put("importance", it.importance)
@@ -90,9 +93,9 @@ object ShizukuChannelController {
             }
         }.toString()
         val raw = ShizukuBridge.withService { it.restoreChannels(pkg, uid, json) }
-            ?: return OpResult(false, "Shizuku hazır değil")
+            ?: return OpResult(false, Tx.t(R.string.shizuku_not_ready))
         val o = JSONObject(raw)
-        return if (o.optBoolean("ok")) { dao.deleteForPackage(pkg); OpResult(true, "Orijinal bildirim ayarları geri yüklendi") }
-        else { Log.w(TAG, "channel restore: ${o.optString("error")}"); OpResult(false, "Orijinal bildirim ayarları geri yüklenemedi") }
+        return if (o.optBoolean("ok")) { dao.deleteForPackage(pkg); OpResult(true, Tx.t(R.string.channel_restored)) }
+        else { Log.w(TAG, "channel restore: ${o.optString("error")}"); OpResult(false, Tx.t(R.string.channel_restore_failed)) }
     }
 }

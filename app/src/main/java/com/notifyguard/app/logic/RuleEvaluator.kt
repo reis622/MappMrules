@@ -1,11 +1,15 @@
 package com.notifyguard.app.logic
 
-enum class MuteReason(val label: String) {
-    PERMANENT("Kalıcı sessiz"),
-    SNOOZE("Süreli sessiz"),
-    KEYWORD("Anahtar kelime"),
-    PROFILE("Profil"),
-    FROZEN("Donduruldu/Gizli"),
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
+enum class MuteReason(@androidx.annotation.StringRes val labelRes: Int) {
+    PERMANENT(R.string.reason_permanent),
+    SNOOZE(R.string.reason_snooze),
+    KEYWORD(R.string.reason_keyword),
+    PROFILE(R.string.reason_profile),
+    FROZEN(R.string.reason_frozen);
+    val label: String get() = Tx.t(labelRes)
 }
 
 data class NotifContent(
@@ -42,7 +46,7 @@ object RuleEvaluator {
         if (matches(r.keywordWhitelist, content)) return Decision.Deliver(r.alertMode)
         if (r.permanentMute) return Decision.Cancel(MuteReason.PERMANENT, MuteReason.PERMANENT.label)
         if (r.isSnoozed(now)) return Decision.Cancel(MuteReason.SNOOZE, MuteReason.SNOOZE.label)
-        eff.profileMuteSource?.let { return Decision.Cancel(MuteReason.PROFILE, "Profil: $it") }
+        eff.profileMuteSource?.let { return Decision.Cancel(MuteReason.PROFILE, Tx.t(R.string.reason_profile_named, it)) }
         if (matches(r.keywordBlacklist, content)) return Decision.Cancel(MuteReason.KEYWORD, MuteReason.KEYWORD.label)
         return Decision.Deliver(r.alertMode)
     }

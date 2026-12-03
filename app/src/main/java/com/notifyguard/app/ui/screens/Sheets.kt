@@ -1,5 +1,8 @@
 package com.notifyguard.app.ui.screens
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -120,28 +123,28 @@ private const val DAY = 24 * HOUR
 @Composable
 fun SnoozeSheet(app: String, rule: AppRule, onDismiss: () -> Unit, onPick: (Long) -> Unit, onClear: () -> Unit) {
     val now = System.currentTimeMillis()
-    val presets = listOf("15 dakika" to 15 * MIN, "1 saat" to HOUR, "4 saat" to 4 * HOUR, "8 saat" to 8 * HOUR, "1 hafta (7 gün)" to 7 * DAY)
+    val presets = listOf(Tx.t(R.string.snooze_15m) to 15 * MIN, Tx.t(R.string.snooze_1h) to HOUR, Tx.t(R.string.snooze_4h) to 4 * HOUR, Tx.t(R.string.snooze_8h) to 8 * HOUR, Tx.t(R.string.snooze_1w) to 7 * DAY)
     var days by remember { mutableIntStateOf(1) }
     var hours by remember { mutableIntStateOf(0) }
     var customSelected by remember { mutableStateOf(false) }
     NgSheet(onDismiss) {
-        SheetHeader(app, "Süreli Sessize Al", "Bu sürenin sonunda bildirimler otomatik olarak yeniden gelir ve toplu özet gösterilir.")
+        SheetHeader(app, Tx.t(R.string.snooze_sheet_title), Tx.t(R.string.snooze_sheet_text))
         presets.forEach { (label, ms) -> OptionRow(Icons.Outlined.Schedule, label, null, false, { onPick(ms) }) }
-        OptionRow(Icons.Outlined.CalendarMonth, "Özel süre",
-            if (rule.isSnoozed(now)) "Şu an seçili — ${MainViewModel.formatRemaining(rule.muteUntilEpochMs!! - now)} kaldı" else "Gün ve saat girin",
+        OptionRow(Icons.Outlined.CalendarMonth, Tx.t(R.string.custom_duration),
+            if (rule.isSnoozed(now)) Tx.t(R.string.currently_selected, MainViewModel.formatRemaining(rule.muteUntilEpochMs!! - now)) else Tx.t(R.string.enter_days_hours),
             customSelected, { customSelected = !customSelected })
         if (customSelected) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Stepper("Gün", days, 0..365) { days = it }
+                Stepper(Tx.t(R.string.days), days, 0..365) { days = it }
                 Spacer(Modifier.width(14.dp))
-                Stepper("Saat", hours, 0..23) { hours = it }
+                Stepper(Tx.t(R.string.hours), hours, 0..23) { hours = it }
                 Spacer(Modifier.weight(1f))
                 Button({ val ms = days * DAY + hours * HOUR; if (ms > 0) onPick(ms) }, enabled = days + hours > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Uygula") }
+                    colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.apply)) }
             }
         }
         if (rule.muteUntilEpochMs != null) {
-            OptionRow(Icons.Outlined.DoNotDisturbOn, "Süreyi Kaldır", "Süreli sessizi şimdi bitir", false, onClear, trailing = {})
+            OptionRow(Icons.Outlined.DoNotDisturbOn, Tx.t(R.string.remove_snooze), Tx.t(R.string.end_snooze_now), false, onClear, trailing = {})
         }
     }
 }
@@ -169,32 +172,32 @@ private fun StepBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, onCli
 @Composable
 fun AlertModeSheet(app: String, current: AlertMode, shizukuReady: Boolean, onDismiss: () -> Unit, onPick: (AlertMode) -> Unit) {
     NgSheet(onDismiss) {
-        SheetHeader(app, "Bildirim Şekli Seç", "Seçilen şekil uygulamanın bildirim kanallarına uygulanır.")
-        OptionRow(Icons.Outlined.VolumeUp, "Sesli", "Varsayılan bildirim sesi, titreşim yok", current == AlertMode.SOUND, { onPick(AlertMode.SOUND) })
-        OptionRow(Icons.Outlined.Vibration, "Titreşimli", "Yalnızca titreşim deseni", current == AlertMode.VIBRATE, { onPick(AlertMode.VIBRATE) })
-        OptionRow(Icons.Outlined.VolumeOff, "Sessiz", "Görünür, ses ve titreşim yok", current == AlertMode.SILENT, { onPick(AlertMode.SILENT) })
-        OptionRow(Icons.Outlined.GpsFixed, "Sistem Varsayılanı (Dokunma)", "Telefonun kendi ayarı geçerli olur, hiçbir şey değiştirilmez",
+        SheetHeader(app, Tx.t(R.string.style_title), Tx.t(R.string.style_subtitle))
+        OptionRow(Icons.Outlined.VolumeUp, Tx.t(R.string.alert_sound), Tx.t(R.string.style_sound_d), current == AlertMode.SOUND, { onPick(AlertMode.SOUND) })
+        OptionRow(Icons.Outlined.Vibration, Tx.t(R.string.style_vibrate), Tx.t(R.string.style_vibrate_d), current == AlertMode.VIBRATE, { onPick(AlertMode.VIBRATE) })
+        OptionRow(Icons.Outlined.VolumeOff, Tx.t(R.string.alert_silent), Tx.t(R.string.style_silent_d), current == AlertMode.SILENT, { onPick(AlertMode.SILENT) })
+        OptionRow(Icons.Outlined.GpsFixed, Tx.t(R.string.style_default), Tx.t(R.string.style_default_d),
             current == AlertMode.PASS_THROUGH, { onPick(AlertMode.PASS_THROUGH) })
         NoteBox(if (shizukuReady)
-            "Seçtiğin şekil doğrudan uygulamanın bildirim ayarına işlenir, böylece sistem sesi araya girmez. Önceki ayarlar saklanır; \"Sistem Varsayılanı\" seçince geri gelir. Telefon izin vermezse MappMrules sesi kendisi çalar."
-        else "Shizuku hazır olmadığı için sesi veya titreşimi MappMrules kendisi çalar. Bu durumda uygulamanın kendi bildirim sesi de duyulabilir.")
+            Tx.t(R.string.style_note_ready)
+        else Tx.t(R.string.style_note_noshizuku))
     }
 }
 
 @Composable
 fun FreezeSheet(app: String, current: FreezeMode, shizukuReady: Boolean, onDismiss: () -> Unit, onOpenShizuku: () -> Unit, onPick: (FreezeMode) -> Unit) {
     NgSheet(onDismiss) {
-        SheetHeader(app, "Dondur veya Gizle", "Shizuku ile uygulanır. Uygulamanın verileri silinmez; bu sırada bildirimleri de susturulur.")
-        OptionRow(Icons.Outlined.AcUnit, "Dondur", "Simgesi grileşir, açılmaz ve bildirim gönderemez. Verileri korunur, tek dokunuşla geri alınır",
-            current == FreezeMode.SUSPENDED, { onPick(FreezeMode.SUSPENDED) }, badge = "Önerilen")
-        OptionRow(Icons.Outlined.VisibilityOff, "Gizle", "Ana ekrandan ve uygulama listesinden kalkar, verileri korunur",
+        SheetHeader(app, Tx.t(R.string.freeze_sheet_title), Tx.t(R.string.freeze_sheet_text))
+        OptionRow(Icons.Outlined.AcUnit, Tx.t(R.string.freeze), Tx.t(R.string.freeze_opt_d),
+            current == FreezeMode.SUSPENDED, { onPick(FreezeMode.SUSPENDED) }, badge = Tx.t(R.string.recommended))
+        OptionRow(Icons.Outlined.VisibilityOff, Tx.t(R.string.pf_hide), Tx.t(R.string.hide_opt_d),
             current == FreezeMode.HIDDEN, { onPick(FreezeMode.HIDDEN) })
-        OptionRow(Icons.Outlined.LockOpen, "Normal Hale Getir", "Dondurmayı veya gizlemeyi kaldır", current == FreezeMode.NONE, { onPick(FreezeMode.NONE) })
+        OptionRow(Icons.Outlined.LockOpen, Tx.t(R.string.restore_normal), Tx.t(R.string.restore_normal_d), current == FreezeMode.NONE, { onPick(FreezeMode.NONE) })
         if (!shizukuReady) {
             Button(onOpenShizuku, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Shizuku Kurulum Rehberi") }
+                colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.shizuku_guide)) }
         }
-        NoteBox("Not: Bazı telefon markaları dondurmaya veya gizlemeye izin vermeyebilir. Böyle olursa ayar kaydedilmez ve sade bir uyarı gösterilir. Bu işlem uygulamayı silmez.")
+        NoteBox(Tx.t(R.string.freeze_brand_note))
     }
 }
 
@@ -202,30 +205,30 @@ fun FreezeSheet(app: String, current: FreezeMode, shizukuReady: Boolean, onDismi
 fun ShizukuGuideSheet(state: ShizukuState, onDismiss: () -> Unit, onRequest: () -> Unit, onSync: () -> Unit) {
     val ctx = LocalContext.current
     NgSheet(onDismiss) {
-        SheetHeader(null, "Shizuku Kurulum Rehberi", "Dondurma, gizleme, internet kesme, hızlı kaldırma ve kesin bildirim şekli için gerekir. Telefonu rootlamak gerekmez.")
-        Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) { StatusPill("Shizuku: ${state.label}", shizukuColor(state)) }
+        SheetHeader(null, Tx.t(R.string.shizuku_guide), Tx.t(R.string.shizuku_guide_text))
+        Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) { StatusPill(Tx.t(R.string.shizuku_status, state.label), shizukuColor(state)) }
         Spacer(Modifier.height(8.dp))
-        GuideStep(1, "Shizuku'yu yükleyin", "Play Store'dan veya Shizuku'nun resmi sayfasından indirin.", state != ShizukuState.NOT_INSTALLED)
-        GuideStep(2, "Shizuku'yu başlatın", "Shizuku uygulamasını açın ve oradaki adımları izleyerek başlatın (genellikle Kablosuz hata ayıklama ile eşleştirme).",
+        GuideStep(1, Tx.t(R.string.step_install), Tx.t(R.string.step_install_d), state != ShizukuState.NOT_INSTALLED)
+        GuideStep(2, Tx.t(R.string.step_start), Tx.t(R.string.step_start_d),
             state == ShizukuState.WAITING_PERMISSION || state == ShizukuState.READY)
-        GuideStep(3, "Bu uygulamaya yetki verin", "Aşağıdaki düğmeye dokunun ve Shizuku'nun sorduğu izni onaylayın. Böylece dondurma, gizleme, internet kesme ve hızlı kaldırma çalışır.", state == ShizukuState.READY)
+        GuideStep(3, Tx.t(R.string.step_grant), Tx.t(R.string.step_grant_d), state == ShizukuState.READY)
         Spacer(Modifier.height(8.dp))
         if (state == ShizukuState.NOT_INSTALLED) {
             Button({ runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Shizuku'yu İndir") }
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.get_shizuku)) }
         } else if (state == ShizukuState.NOT_RUNNING) {
             Button({ ctx.packageManager.getLaunchIntentForPackage(ShizukuBridge.SHIZUKU_PKG)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Shizuku'yu Aç") }
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.open_shizuku)) }
         }
         Button(onRequest, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = state == ShizukuState.WAITING_PERMISSION,
             colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) {
-            Icon(Icons.Outlined.Shield, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Shizuku Yetkisi İste")
+            Icon(Icons.Outlined.Shield, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(Tx.t(R.string.request_shizuku))
         }
         OutlinedButton(onSync, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = state == ShizukuState.READY) {
-            Text("Kuralları Şimdi Senkronize Et", color = if (state == ShizukuState.READY) Ng.ActiveIcon else Ng.Muted)
+            Text(Tx.t(R.string.sync_now), color = if (state == ShizukuState.READY) Ng.ActiveIcon else Ng.Muted)
         }
-        NoteBox("Telefon yeniden başladığında internet kesme ayarları sistem tarafından sıfırlanır. Shizuku yeniden çalıştığında MappMrules kayıtlı ayarları kendiliğinden tekrar uygular. " +
-            if (NetworkController.supported) "" else "Bu cihaz Android 13 altında olduğu için internet kesme kullanılamaz.")
+        NoteBox(Tx.t(R.string.reboot_note) +
+            if (NetworkController.supported) "" else Tx.t(R.string.net_below_a13))
     }
 }
 
@@ -264,16 +267,16 @@ fun AppDetailSheet(row: AppRow, vm: MainViewModel, usage: UsageSnapshot, onDismi
                 val membership = GroupLogic.membershipLine(row.app.pkg, groups)
                 Text(listOfNotNull(membership, status).joinToString(" · "), fontSize = 12.sp, color = Ng.Secondary, maxLines = 2)
             }
-            if (row.app.launchable) TextButton({ vm.launchApp(row.app.pkg) }) { Text("Aç", color = Ng.ActiveIcon) }
+            if (row.app.launchable) TextButton({ vm.launchApp(row.app.pkg) }) { Text(Tx.t(R.string.open), color = Ng.ActiveIcon) }
         }
-        SectionLabel("VERİ KULLANIMI")
-        if (!usage.available) NoteBox("Kullanım erişimi verilmedi; Wi-Fi / mobil veri gösterilemiyor.")
+        SectionLabel(Tx.t(R.string.usage_caps))
+        if (!usage.available) NoteBox(Tx.t(R.string.usage_not_granted))
         else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UsageCard("Haftalık (7 gün)", usage.weekly[row.app.uid] ?: Usage(), Modifier.weight(1f))
-            UsageCard("Aylık (30 gün)", usage.monthly[row.app.uid] ?: Usage(), Modifier.weight(1f))
+            UsageCard(Tx.t(R.string.weekly_7), usage.weekly[row.app.uid] ?: Usage(), Modifier.weight(1f))
+            UsageCard(Tx.t(R.string.monthly_30), usage.monthly[row.app.uid] ?: Usage(), Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
-        SectionLabel("GRUPLAR")
+        SectionLabel(Tx.t(R.string.groups_caps))
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { g ->
@@ -283,37 +286,37 @@ fun AppDetailSheet(row: AppRow, vm: MainViewModel, usage: UsageSnapshot, onDismi
             Row(Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Ng.ActiveBorder, RoundedCornerShape(16.dp))
                 .clickable { newGroup = true }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(14.dp), tint = Ng.ActiveIcon); Spacer(Modifier.width(4.dp))
-                Text("Gruba Ekle", fontSize = 13.sp, color = Ng.ActiveIcon, maxLines = 1)
+                Text(Tx.t(R.string.add_to_group_btn), fontSize = 13.sp, color = Ng.ActiveIcon, maxLines = 1)
             }
         }
-        if (groups.isEmpty()) Text("Henüz grup yok. \"Gruba Ekle\" ile yeni grup oluşturup bu uygulamayı içine koyabilirsin.",
+        if (groups.isEmpty()) Text(Tx.t(R.string.no_groups_sheet),
             fontSize = 11.sp, color = Ng.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         Spacer(Modifier.height(8.dp))
-        SectionLabel("ANAHTAR KELİME VE KİŞİ FİLTRESİ")
-        KeywordEditor("İstisna (Beyaz Liste)", "Eşleşen bildirimler sessizdeyken de geçer (donmuş/gizli hariç)", rule.keywordWhitelist,
+        SectionLabel(Tx.t(R.string.keyword_filter_caps))
+        KeywordEditor(Tx.t(R.string.whitelist), Tx.t(R.string.whitelist_d), rule.keywordWhitelist,
             { vm.addKeyword(row.app.pkg, true, it) }, { vm.removeKeyword(row.app.pkg, true, it) })
-        KeywordEditor("Sustur (Kara Liste)", "Başlık, gönderen veya metinde geçerse susturulur", rule.keywordBlacklist,
+        KeywordEditor(Tx.t(R.string.blacklist), Tx.t(R.string.blacklist_d), rule.keywordBlacklist,
             { vm.addKeyword(row.app.pkg, false, it) }, { vm.removeKeyword(row.app.pkg, false, it) })
         val recent = vm.historyFor(row.app.pkg).take(3)
         if (recent.isNotEmpty()) {
-            SectionLabel("SON SUSTURULANLAR")
-            recent.forEach { Text("• ${it.title ?: "(başlıksız)"} — ${it.reason}", fontSize = 12.sp, color = Ng.Secondary, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)) }
+            SectionLabel(Tx.t(R.string.recent_muted_caps))
+            recent.forEach { Text("• ${it.title ?: Tx.t(R.string.untitled)} — ${it.reason}", fontSize = 12.sp, color = Ng.Secondary, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)) }
         }
         Spacer(Modifier.height(10.dp))
-        DangerWideButton(Icons.Outlined.DeleteOutline, "Uygulamayı Kaldır", "Hızlı kaldırma · Shizuku yoksa sistem kaldırma ekranı") { confirmUninstall = true }
+        DangerWideButton(Icons.Outlined.DeleteOutline, Tx.t(R.string.uninstall_app), Tx.t(R.string.uninstall_app_d)) { confirmUninstall = true }
         OutlinedButton({
             val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, row.app.pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { ctx.startActivity(i) }
         }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
             Icon(Icons.Outlined.NotificationsNone, null, Modifier.size(16.dp), tint = Ng.ActiveIcon); Spacer(Modifier.width(6.dp))
-            Text("Bildirim Ayarları", color = Ng.ActiveIcon)
+            Text(Tx.t(R.string.notif_settings), color = Ng.ActiveIcon)
         }
         TextButton({ vm.openAppInfo(row.app.pkg) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text("Uygulama bilgisi (Android ayarları)", color = Ng.Secondary, fontSize = 13.sp)
+            Text(Tx.t(R.string.app_info_android), color = Ng.Secondary, fontSize = 13.sp)
         }
     }
     if (confirmUninstall) UninstallConfirmDialog(vm, listOf(row.app.pkg), onDismiss = { confirmUninstall = false }, onStarted = { confirmUninstall = false; onDismiss() })
-    if (newGroup) GroupNameDialog("Yeni grup", "", "Oluştur", vm, null, onDismiss = { newGroup = false }) { name ->
+    if (newGroup) GroupNameDialog(Tx.t(R.string.new_group), "", Tx.t(R.string.create), vm, null, onDismiss = { newGroup = false }) { name ->
         vm.createGroup(name, listOf(row.app.pkg)); newGroup = false
     }
 }
@@ -323,24 +326,24 @@ fun AppDetailSheet(row: AppRow, vm: MainViewModel, usage: UsageSnapshot, onDismi
 fun UninstallConfirmDialog(vm: MainViewModel, pkgs: Collection<String>, onDismiss: () -> Unit, onStarted: () -> Unit) {
     val plan = remember(pkgs) { vm.planUninstall(pkgs) }
     AlertDialog(onDismissRequest = onDismiss, containerColor = Ng.Sheet,
-        title = { Text(if (plan.actionable <= 1) "Uygulama kaldırılsın mı?" else "${plan.actionable} uygulama kaldırılsın mı?", color = Ng.Text) },
+        title = { Text(if (plan.actionable <= 1) Tx.t(R.string.uninstall_q_one) else Tx.p(R.plurals.uninstall_q_n, plan.actionable, plan.actionable), color = Ng.Text) },
         text = { Text(UninstallPlanner.confirmText(plan), color = Ng.Secondary, fontSize = 13.sp) },
         confirmButton = {
             if (!plan.isEmpty) TextButton({ vm.executeUninstall(plan); onStarted() }) {
-                Text(if (plan.actionable <= 1) "Kaldır" else "Kaldır (${plan.actionable})", color = Ng.Danger, fontWeight = FontWeight.SemiBold)
+                Text(if (plan.actionable <= 1) Tx.t(R.string.remove) else Tx.t(R.string.uninstall_btn_n, plan.actionable), color = Ng.Danger, fontWeight = FontWeight.SemiBold)
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(if (plan.isEmpty) "Tamam" else "Vazgeç", color = Ng.Secondary) } })
+        dismissButton = { TextButton(onDismiss) { Text(if (plan.isEmpty) Tx.t(R.string.ok) else Tx.t(R.string.cancel), color = Ng.Secondary) } })
 }
 
 /** Shizuku ile arka arkaya kaldırma sırasında ilerleme. */
 @Composable
 fun UninstallProgressDialog(p: UninstallProgress) {
     AlertDialog(onDismissRequest = {}, containerColor = Ng.Sheet,
-        title = { Text("Uygulamalar kaldırılıyor", color = Ng.Text) },
+        title = { Text(Tx.t(R.string.uninstalling), color = Ng.Text) },
         text = {
             Column {
-                Text("${p.done + 1} / ${p.total} · ${p.current}", color = Ng.Secondary, fontSize = 13.sp)
+                Text(Tx.t(R.string.uninstall_progress, p.done + 1, p.total, p.current), color = Ng.Secondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
                 LinearProgressIndicator(progress = { (p.done + 0.5f) / p.total.coerceAtLeast(1) }, Modifier.fillMaxWidth(),
                     color = Ng.ActiveIcon, trackColor = Ng.Border)
@@ -362,7 +365,7 @@ fun GroupNameDialog(title: String, initial: String, confirm: String, vm: MainVie
                 Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Ng.Bg)
                     .border(1.dp, if (error != null) Ng.Danger else Ng.Border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart) {
-                    if (name.isEmpty()) Text("Örn. Sosyal Medya, Alışveriş", fontSize = 14.sp, color = Ng.Muted)
+                    if (name.isEmpty()) Text(Tx.t(R.string.group_name_hint), fontSize = 14.sp, color = Ng.Muted)
                     BasicTextField(name, { if (it.length <= GroupLogic.MAX_NAME + 4) name = it }, singleLine = true,
                         textStyle = TextStyle(color = Ng.Text, fontSize = 14.sp), cursorBrush = SolidColor(Ng.ActiveIcon),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -377,7 +380,7 @@ fun GroupNameDialog(title: String, initial: String, confirm: String, vm: MainVie
                 Text(confirm, color = if (check is GroupLogic.NameCheck.Ok) Ng.ActiveIcon else Ng.Muted)
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Vazgeç", color = Ng.Secondary) } })
+        dismissButton = { TextButton(onDismiss) { Text(Tx.t(R.string.cancel), color = Ng.Secondary) } })
 }
 
 /** Seçili uygulamaları bir gruba ekleme (çoklu seçim → "Gruba Ekle"). */
@@ -386,7 +389,7 @@ fun GroupPickerSheet(vm: MainViewModel, count: Int, onDismiss: () -> Unit, onPic
     val groups by vm.groups.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     NgSheet(onDismiss) {
-        SheetHeader(null, "Gruba Ekle", "$count uygulama seçilen gruba eklenecek")
+        SheetHeader(null, Tx.t(R.string.add_to_group_btn), Tx.p(R.plurals.add_n_to_group, count, count))
         groups.forEach { g ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(Ng.Card)
                 .border(1.dp, Ng.Border, RoundedCornerShape(10.dp)).clickable { onPick(g.id) }.padding(12.dp),
@@ -395,17 +398,17 @@ fun GroupPickerSheet(vm: MainViewModel, count: Int, onDismiss: () -> Unit, onPic
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(g.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ng.Text, maxLines = 1)
-                    Text("${g.size} uygulama", fontSize = 11.sp, color = Ng.Secondary)
+                    Text(Tx.p(R.plurals.n_apps, g.size, g.size), fontSize = 11.sp, color = Ng.Secondary)
                 }
                 IconStrip(g.members, 3, 20.dp)
             }
         }
         OutlinedButton({ creating = true }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Icon(Icons.Outlined.Add, null, Modifier.size(16.dp), tint = Ng.ActiveIcon); Spacer(Modifier.width(6.dp))
-            Text("Yeni Grup Oluştur", color = Ng.ActiveIcon)
+            Text(Tx.t(R.string.create_group_title), color = Ng.ActiveIcon)
         }
     }
-    if (creating) GroupNameDialog("Yeni grup", "", "Oluştur ve ekle", vm, null, onDismiss = { creating = false }) { creating = false; onCreate(it) }
+    if (creating) GroupNameDialog(Tx.t(R.string.new_group), "", Tx.t(R.string.create_and_add), vm, null, onDismiss = { creating = false }) { creating = false; onCreate(it) }
 }
 
 /** Gruba uygulama ekleme / çıkarma: aranabilir liste, mevcut üyeler işaretli gelir. */
@@ -421,10 +424,10 @@ fun AppPickerSheet(vm: MainViewModel, title: String, initial: Collection<String>
     val ql = q.trim().lowercase(com.notifyguard.app.logic.TR)
     val visible = all.filter { ql.isEmpty() || it.app.label.lowercase(com.notifyguard.app.logic.TR).contains(ql) }
     NgSheet(onDismiss) {
-        SheetHeader(null, title, "${chosen.size} uygulama seçili · dokunarak ekle veya çıkar")
+        SheetHeader(null, title, Tx.p(R.plurals.chosen_hint, chosen.size, chosen.size))
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(40.dp).clip(RoundedCornerShape(8.dp)).background(Ng.Bg)
             .border(1.dp, Ng.Border, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-            if (q.isEmpty()) Text("Uygulama ara", fontSize = 13.sp, color = Ng.Muted)
+            if (q.isEmpty()) Text(Tx.t(R.string.search_apps_short), fontSize = 13.sp, color = Ng.Muted)
             BasicTextField(q, { q = it }, singleLine = true, textStyle = TextStyle(color = Ng.Text, fontSize = 13.sp),
                 cursorBrush = SolidColor(Ng.ActiveIcon), modifier = Modifier.fillMaxWidth())
         }
@@ -440,7 +443,7 @@ fun AppPickerSheet(vm: MainViewModel, title: String, initial: Collection<String>
             }
         }
         Button({ onSave(chosen) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Kaydet (${chosen.size})") }
+            colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.save_n, chosen.size)) }
     }
 }
 
@@ -449,9 +452,9 @@ private fun UsageCard(title: String, u: Usage, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(10.dp)).background(Ng.Card).border(1.dp, Ng.Border, RoundedCornerShape(10.dp)).padding(12.dp)) {
         Text(title, fontSize = 11.sp, color = Ng.Secondary)
         Spacer(Modifier.height(4.dp))
-        Text("Wi-Fi: ${format(u.wifi)}", fontSize = 13.sp, color = Ng.Text, fontWeight = FontWeight.SemiBold)
-        Text("Mobil: ${format(u.mobile)}", fontSize = 13.sp, color = Ng.Text, fontWeight = FontWeight.SemiBold)
-        Text("Toplam: ${format(u.total)}", fontSize = 11.sp, color = Ng.Muted)
+        Text(Tx.t(R.string.usage_wifi, format(u.wifi)), fontSize = 13.sp, color = Ng.Text, fontWeight = FontWeight.SemiBold)
+        Text(Tx.t(R.string.usage_mobile, format(u.mobile)), fontSize = 13.sp, color = Ng.Text, fontWeight = FontWeight.SemiBold)
+        Text(Tx.t(R.string.usage_total, format(u.total)), fontSize = 11.sp, color = Ng.Muted)
     }
 }
 
@@ -468,20 +471,20 @@ private fun KeywordEditor(title: String, hint: String, words: List<String>, onAd
                 Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Ng.ActiveFill).border(1.dp, Ng.ActiveBorder, RoundedCornerShape(14.dp))
                     .clickable { onRemove(w) }.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(w, fontSize = 12.sp, color = Ng.ActiveIcon); Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Outlined.Close, "Kaldır", Modifier.size(13.dp), tint = Ng.ActiveIcon)
+                    Icon(Icons.Outlined.Close, Tx.t(R.string.remove), Modifier.size(13.dp), tint = Ng.ActiveIcon)
                 }
             }
         }
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp)).background(Ng.Bg).border(1.dp, Ng.Border, RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
-                if (input.isEmpty()) Text("Kelime veya kişi adı", fontSize = 13.sp, color = Ng.Muted)
+                if (input.isEmpty()) Text(Tx.t(R.string.word_or_person), fontSize = 13.sp, color = Ng.Muted)
                 BasicTextField(input, { input = it }, singleLine = true, textStyle = TextStyle(color = Ng.Text, fontSize = 13.sp),
                     cursorBrush = SolidColor(Ng.ActiveIcon), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onAdd(input); input = "" }), modifier = Modifier.fillMaxWidth())
             }
             Spacer(Modifier.width(8.dp))
-            Button({ onAdd(input); input = "" }, enabled = input.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Ekle") }
+            Button({ onAdd(input); input = "" }, enabled = input.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.add)) }
         }
     }
 }
@@ -491,20 +494,20 @@ fun FilterSheet(vm: MainViewModel, shizuku: ShizukuState, perms: Perms, onDismis
     val ctx = LocalContext.current
     val showSystem by vm.showSystem.collectAsStateWithLifecycle()
     NgSheet(onDismiss) {
-        SheetHeader(null, "Süzgeç ve İzinler", "Kurallı uygulamalar her zaman üstte (A→Z), kuralsızlar altta (A→Z).")
-        SettingRow("Sistem uygulamalarını göster", "Başlatıcısı olmayan sistem paketlerini de listele") {
+        SheetHeader(null, Tx.t(R.string.filter_perms_title), Tx.t(R.string.filter_perms_text))
+        SettingRow(Tx.t(R.string.show_system), Tx.t(R.string.show_system_d)) {
             Switch(showSystem, { vm.showSystem.value = it }, colors = SwitchDefaults.colors(checkedTrackColor = Ng.Accent))
         }
-        Text("İZİNLER", fontSize = 10.sp, letterSpacing = 1.2.sp, color = Ng.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-        PermRow("Bildirim erişimi", perms.listener) {
+        Text(Tx.t(R.string.permissions_caps), fontSize = 10.sp, letterSpacing = 1.2.sp, color = Ng.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        PermRow(Tx.t(R.string.perm_notif_access), perms.listener) {
             ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        PermRow("Bildirim gönderme (özet)", perms.postNotif, onRequestPostNotif)
-        PermRow("Kullanım erişimi (veri)", perms.usage) {
+        PermRow(Tx.t(R.string.perm_post_row), perms.postNotif, onRequestPostNotif)
+        PermRow(Tx.t(R.string.perm_usage_row), perms.usage) {
             if (shizuku == ShizukuState.READY) vm.grantUsageViaShizuku()
             else ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        PermRow("Shizuku: ${shizuku.label}", shizuku == ShizukuState.READY, onOpenShizuku)
+        PermRow(Tx.t(R.string.shizuku_status2, shizuku.label), shizuku == ShizukuState.READY, onOpenShizuku)
     }
 }
 
@@ -519,9 +522,9 @@ private fun SettingRow(title: String, subtitle: String, trailing: @Composable ()
 
 @Composable
 private fun PermRow(title: String, ok: Boolean, onFix: () -> Unit) {
-    SettingRow(title, if (ok) "Verildi" else "Eksik — dokunarak düzeltin") {
-        if (ok) StatusPill("Tamam", Ng.Ok)
-        else Text("Düzelt", color = Ng.ActiveIcon, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+    SettingRow(title, if (ok) Tx.t(R.string.perm_given) else Tx.t(R.string.perm_missing)) {
+        if (ok) StatusPill(Tx.t(R.string.ok), Ng.Ok)
+        else Text(Tx.t(R.string.fix), color = Ng.ActiveIcon, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onFix).padding(8.dp))
     }
 }

@@ -1,5 +1,8 @@
 package com.notifyguard.app.data
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.content.Context
 import com.notifyguard.app.data.local.AppDatabase
 import com.notifyguard.app.data.local.AppGroupEntity
@@ -73,11 +76,11 @@ class Repository(context: Context) {
     suspend fun seedProfilesIfEmpty() {
         if (db.profiles().count() > 0) return
         val seeds = listOf(
-            Profile(0, "Çalışma", false, false, 9 * 60, 18 * 60, ProfileScheduleEvaluator.WEEKDAYS, emptySet(),
+            Profile(0, Tx.t(R.string.profile_work), false, false, 9 * 60, 18 * 60, ProfileScheduleEvaluator.WEEKDAYS, emptySet(),
                 true, AlertMode.PASS_THROUGH, false, FreezeMode.NONE, true),
-            Profile(0, "Uyku", false, false, 23 * 60, 7 * 60, ProfileScheduleEvaluator.ALL_DAYS, emptySet(),
+            Profile(0, Tx.t(R.string.profile_sleep), false, false, 23 * 60, 7 * 60, ProfileScheduleEvaluator.ALL_DAYS, emptySet(),
                 true, AlertMode.PASS_THROUGH, false, FreezeMode.NONE, true),
-            Profile(0, "Hafta Sonu", false, false, 0, 23 * 60 + 59, ProfileScheduleEvaluator.WEEKEND, emptySet(),
+            Profile(0, Tx.t(R.string.profile_weekend), false, false, 0, 23 * 60 + 59, ProfileScheduleEvaluator.WEEKEND, emptySet(),
                 true, AlertMode.PASS_THROUGH, false, FreezeMode.NONE, true),
         )
         seeds.forEach { db.profiles().upsert(ProfileEntity.from(it)) }

@@ -1,5 +1,8 @@
 package com.notifyguard.app.shizuku
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
@@ -18,11 +21,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 import kotlin.coroutines.resume
 
-enum class ShizukuState(val label: String) {
-    NOT_INSTALLED("Kurulu değil"),
-    NOT_RUNNING("Çalışmıyor"),
-    WAITING_PERMISSION("Yetki bekleniyor"),
-    READY("Hazır"),
+enum class ShizukuState(@androidx.annotation.StringRes val labelRes: Int) {
+    NOT_INSTALLED(R.string.shizuku_not_installed),
+    NOT_RUNNING(R.string.shizuku_not_running),
+    WAITING_PERMISSION(R.string.shizuku_waiting),
+    READY(R.string.shizuku_ready);
+    val label: String get() = Tx.t(labelRes)
 }
 
 data class ShellResult(val code: Int, val out: String) {
@@ -131,7 +135,7 @@ object ShizukuBridge {
     }
 
     suspend fun exec(cmd: String): ShellResult = withContext(Dispatchers.IO) {
-        val s = obtain() ?: return@withContext ShellResult(-1, "Shizuku hazır değil")
+        val s = obtain() ?: return@withContext ShellResult(-1, Tx.t(R.string.shizuku_not_ready))
         try {
             val raw = s.exec(cmd)
             val nl = raw.indexOf('\n')

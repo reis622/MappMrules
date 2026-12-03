@@ -23,6 +23,7 @@ class NotifyGuardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Tx.init(this)
         repo = Repository(this)
         // Grup değişiklikleri ana ekran widget'ına otomatik yansısın.
         repo.onGroupsChanged = { com.notifyguard.app.widget.GroupWidgetProvider.requestUpdate(this) }

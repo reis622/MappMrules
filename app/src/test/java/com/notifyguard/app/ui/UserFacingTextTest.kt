@@ -25,7 +25,7 @@ class UserFacingTextTest {
     private val literal = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
 
     private fun literals(f: File): List<String> = f.readLines()
-        .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("import ") || it.trimStart().startsWith("package ") }
+        .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("/*") || it.trimStart().startsWith("*") || it.trimStart().startsWith("import ") || it.trimStart().startsWith("package ") }
         .flatMap { line -> literal.findAll(line).map { it.groupValues[1] }.toList() }
 
     private fun bad(texts: List<String>, where: String): List<String> = texts.flatMap { t ->
@@ -43,23 +43,19 @@ class UserFacingTextTest {
         assertEquals(emptyList<String>(), problems)
     }
 
-    @Test fun messagesFromShizukuLayer_arePlain() {
-        val texts = mutableListOf<String>()
-        File(src, "shizuku").walk().filter { it.extension == "kt" }.forEach { f ->
-            val body = f.readText()
-            Regex("OpResult\\((?:true|false),\\s*(?:if \\([^)]*\\) )?\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(body).forEach { texts += it.groupValues[1] }
-            Regex("OpResult\\((?:true|false),\\s*if \\([^)]*\\) \"[^\"]*\" else \"((?:[^\"\\\\]|\\\\.)*)\"").findAll(body).forEach { texts += it.groupValues[1] }
-            Regex("[A-Z_]+\\(\"([^\"]*)\"\\)").findAll(body).forEach { texts += it.groupValues[1] } // enum etiketleri
-            Regex("out \\+= \"([^\"]*)\"").findAll(body).forEach { texts += it.groupValues[1] }
-        }
-        assertTrue("Shizuku mesajları bulunamadı", texts.size >= 10)
-        assertEquals(emptyList<String>(), bad(texts, "shizuku"))
+    @Test fun resources_haveNoTechnicalTerms() {
+        val files = listOf("values", "values-en").map { File(res, "$it/strings.xml") } + File(res, "layout/widget_group.xml")
+        val xmlTexts = files.flatMap { f -> Regex(">([^<]+)<|android:text=\"([^\"]+)\"").findAll(f.readText()).map { it.value }.toList() }
+        assertTrue("Kaynak metinleri bulunamadı", xmlTexts.size >= 300)
+        assertEquals(emptyList<String>(), bad(xmlTexts, "res"))
     }
 
-    @Test fun resources_haveNoTechnicalTerms() {
-        val xmlTexts = listOf(File(res, "values/strings.xml"), File(res, "layout/widget_group.xml"))
-            .flatMap { f -> Regex(">([^<]+)<|android:text=\"([^\"]+)\"").findAll(f.readText()).map { it.value }.toList() }
-        assertEquals(emptyList<String>(), bad(xmlTexts, "res"))
+    @Test fun noUserVisibleTurkishLiteralsLeftInSource() {
+        val files = src.walk().filter { it.isFile && it.extension == "kt" && it.name != "ProfilesScreen.kt" }.toList() // ProfilesScreen matches both languages' default profile names
+        val problems = files.flatMap { f ->
+            literals(f).filter { t -> t.any { c -> c in "çğıöşüÇĞİÖŞÜ" } }.map { "${f.name}: \"$it\"" }
+        }
+        assertEquals(emptyList<String>(), problems)
     }
 
     @Test fun recommendedBadge_isForcedToSingleLine() {
@@ -67,7 +63,7 @@ class UserFacingTextTest {
         val badge = c.substring(c.indexOf("if (badge != null)"))
         assertTrue(badge.substring(0, 400).contains("maxLines = 1"))
         assertTrue(badge.substring(0, 400).contains("softWrap = false"))
-        assertTrue(File(src, "ui/screens/Sheets.kt").readText().contains("badge = \"Önerilen\""))
+        assertTrue(File(src, "ui/screens/Sheets.kt").readText().contains("badge = Tx.t(R.string.recommended)"))
     }
 
     @Test fun manifest_declaresWidgetConfigureAndUninstall() {
@@ -87,7 +83,7 @@ class UserFacingTextTest {
 
     @Test fun bottomNavigation_hasFourTabsInOrder() {
         val a = File(src, "ui/MainActivity.kt").readText()
-        val idx = listOf("Text(\"Uygulamalar\")", "Text(\"Gruplar\")", "Text(\"Profiller\")", "Text(\"Geçmiş\")").map { a.indexOf(it) }
+        val idx = listOf("R.string.tab_apps", "R.string.tab_groups", "R.string.tab_profiles", "R.string.tab_history").map { a.indexOf(it) }
         assertTrue(idx.all { it > 0 })
         assertEquals(idx.sorted(), idx)
     }

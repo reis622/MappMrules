@@ -1,5 +1,8 @@
 package com.notifyguard.app.ui.screens
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -149,14 +152,14 @@ fun AppsScreen(vm: MainViewModel, onOpenShizuku: () -> Unit, onRequestPostNotif:
                 Icon(Icons.Outlined.Search, null, tint = Ng.Secondary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("Uygulama adı ile ara", color = Ng.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (query.isEmpty()) Text(Tx.t(R.string.search_apps), color = Ng.Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     BasicTextField(query, { vm.query.value = it }, singleLine = true, cursorBrush = SolidColor(Ng.ActiveIcon),
                         textStyle = TextStyle(color = Ng.Text, fontSize = 15.sp), modifier = Modifier.fillMaxWidth())
                 }
-                if (query.isNotEmpty()) IconButton({ vm.query.value = "" }) { Icon(Icons.Outlined.Close, "Temizle", tint = Ng.Secondary) }
-                IconButton({ vm.startSelection() }) { Icon(Icons.Outlined.Checklist, "Çoklu seçim", tint = Ng.Text) }
-                IconButton({ vm.refreshApps() }) { Icon(Icons.Outlined.Refresh, "Yenile", tint = Ng.Text) }
-                IconButton({ open(SheetKind.FILTER, null) }) { Icon(Icons.Outlined.FilterList, "Süzgeç / sıralama", tint = Ng.Text) }
+                if (query.isNotEmpty()) IconButton({ vm.query.value = "" }) { Icon(Icons.Outlined.Close, Tx.t(R.string.clear), tint = Ng.Secondary) }
+                IconButton({ vm.startSelection() }) { Icon(Icons.Outlined.Checklist, Tx.t(R.string.multi_select), tint = Ng.Text) }
+                IconButton({ vm.refreshApps() }) { Icon(Icons.Outlined.Refresh, Tx.t(R.string.refresh), tint = Ng.Text) }
+                IconButton({ open(SheetKind.FILTER, null) }) { Icon(Icons.Outlined.FilterList, Tx.t(R.string.filter_sort), tint = Ng.Text) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Ng.Border)
             LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -167,12 +170,12 @@ fun AppsScreen(vm: MainViewModel, onOpenShizuku: () -> Unit, onRequestPostNotif:
             // Özet + Shizuku rozeti
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = (LIST_PAD + CARD_PAD + 1).dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("${ui.count} uygulama gösteriliyor", fontSize = 12.sp, color = Ng.Secondary)
-                    Text(ui.totalUsage?.let { "Wi-Fi: ${format(it.wifi)} • Mobil: ${format(it.mobile)}" }
-                        ?: "Veri kullanımı için izin gerekli", fontSize = 11.sp, color = Ng.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Tx.p(R.plurals.apps_shown, ui.count, ui.count), fontSize = 12.sp, color = Ng.Secondary)
+                    Text(ui.totalUsage?.let { Tx.t(R.string.usage_wifi_mobile, format(it.wifi), format(it.mobile)) }
+                        ?: Tx.t(R.string.usage_needs_perm), fontSize = 11.sp, color = Ng.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
-                StatusPill("Shizuku: ${if (shizuku == ShizukuState.READY) "Hazır" else shizuku.label}", shizukuColor(shizuku), onOpenShizuku)
+                StatusPill("Shizuku: ${if (shizuku == ShizukuState.READY) Tx.t(R.string.shizuku_ready) else shizuku.label}", shizukuColor(shizuku), onOpenShizuku)
             }
             // Zaman aralığı + 5'li gösterge (satır düğmeleriyle aynı ızgara)
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = (LIST_PAD + CARD_PAD + 1).dp, top = 6.dp, bottom = 8.dp),
@@ -188,11 +191,11 @@ fun AppsScreen(vm: MainViewModel, onOpenShizuku: () -> Unit, onRequestPostNotif:
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGap)) {
-                    LegendIcon(Icons.Outlined.NotificationsOff, "Kalıcı sustur")
-                    LegendIcon(Icons.Outlined.Schedule, "Süreli sessiz")
-                    LegendIcon(Icons.Outlined.VolumeUp, "Bildirim şekli")
-                    LegendIcon(Icons.Outlined.AcUnit, "Dondur / gizle")
-                    LegendIcon(Icons.Outlined.WifiOff, "İnternet kes")
+                    LegendIcon(Icons.Outlined.NotificationsOff, Tx.t(R.string.mute_permanent))
+                    LegendIcon(Icons.Outlined.Schedule, Tx.t(R.string.reason_snooze))
+                    LegendIcon(Icons.Outlined.VolumeUp, Tx.t(R.string.notif_style))
+                    LegendIcon(Icons.Outlined.AcUnit, Tx.t(R.string.freeze_hide))
+                    LegendIcon(Icons.Outlined.WifiOff, Tx.t(R.string.cut_internet_btn))
                 }
             }
         }
@@ -203,16 +206,16 @@ fun AppsScreen(vm: MainViewModel, onOpenShizuku: () -> Unit, onRequestPostNotif:
         LaunchedEffect(configuredKeys) { if (listState.firstVisibleItemIndex < 4) listState.animateScrollToItem(0) }
         LazyColumn(state = listState, contentPadding = PaddingValues(LIST_PAD.dp), verticalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (!perms.listener) item("b1") {
-                Banner("Bildirim erişimi kapalı", "Susturma, filtre ve geçmiş için MappMrules'a bildirim erişimi verin.", "İzin ver") {
+                Banner(Tx.t(R.string.banner_notif_access_title), Tx.t(R.string.banner_notif_access_text), Tx.t(R.string.grant)) {
                     ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             }
             if (!perms.postNotif) item("b2") {
-                Banner("Bildirim izni yok", "Toplu özet bildirimleri için Android 13+ bildirim izni gerekir.", "İzin ver", onRequestPostNotif)
+                Banner(Tx.t(R.string.banner_post_title), Tx.t(R.string.banner_post_text), Tx.t(R.string.grant), onRequestPostNotif)
             }
             if (!perms.usage) item("b3") {
-                Banner("Veri kullanımı izni yok", "Wi-Fi / mobil veri tüketimini göstermek için Kullanım erişimi gerekir.",
-                    if (shizuku == ShizukuState.READY) "Shizuku ile ver" else "Ayarları aç") {
+                Banner(Tx.t(R.string.banner_usage_title), Tx.t(R.string.banner_usage_text),
+                    if (shizuku == ShizukuState.READY) Tx.t(R.string.grant_with_shizuku) else Tx.t(R.string.open_settings)) {
                     if (shizuku == ShizukuState.READY) vm.grantUsageViaShizuku()
                     else ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
@@ -227,10 +230,10 @@ fun AppsScreen(vm: MainViewModel, onOpenShizuku: () -> Unit, onRequestPostNotif:
                     onLongClick = { if (selection.active) vm.toggleSelected(pkg) else vm.startSelection(pkg) })
             }
             items(ui.configured, key = { "c" + it.app.pkg }) { row -> card(row) }
-            if (ui.configured.isNotEmpty() && ui.unconfigured.isNotEmpty()) item("div") { SectionDivider("Sistem ayarı") }
+            if (ui.configured.isNotEmpty() && ui.unconfigured.isNotEmpty()) item("div") { SectionDivider(Tx.t(R.string.system_setting)) }
             items(ui.unconfigured, key = { "u" + it.app.pkg }) { row -> card(row) }
             if (!ui.loading && ui.count == 0) item("empty") {
-                Text("Eşleşen uygulama yok", color = Ng.Muted, modifier = Modifier.fillMaxWidth().padding(32.dp), fontSize = 13.sp)
+                Text(Tx.t(R.string.no_matching_apps), color = Ng.Muted, modifier = Modifier.fillMaxWidth().padding(32.dp), fontSize = 13.sp)
             }
         }
         if (selection.active) SelectionNote(shizuku == ShizukuState.READY)
@@ -267,15 +270,15 @@ fun RuleSheetHost(vm: MainViewModel, sheet: SheetKind?, selected: AppRow?, shizu
 /** Çoklu seçim üst çubuğu: X · N uygulama seçildi · Tümünü Seç · Gruba Ekle · Kaldır (N). */
 @Composable
 fun SelectionBar(count: Int, allSelected: Boolean, onClose: () -> Unit, onToggleAll: () -> Unit, onAddToGroup: () -> Unit,
-                 onRemove: () -> Unit, removeLabel: String = "Kaldır", extra: (@Composable () -> Unit)? = null, countSuffix: String = "uygulama seçildi") {
+                 onRemove: () -> Unit, removeLabel: String = Tx.t(R.string.remove), extra: (@Composable () -> Unit)? = null, countSuffix: String = Tx.t(R.string.apps_selected)) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClose) { Icon(Icons.Outlined.Close, "Seçimden çık", tint = Ng.Text) }
+        IconButton(onClose) { Icon(Icons.Outlined.Close, Tx.t(R.string.exit_selection), tint = Ng.Text) }
         Text("$count $countSuffix", fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = Ng.Text, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BarButton(if (allSelected) "Seçimi Temizle" else "Tümünü Seç", onToggleAll)
+            BarButton(if (allSelected) Tx.t(R.string.clear_selection) else Tx.t(R.string.select_all), onToggleAll)
             extra?.invoke()
-            BarButton("Gruba Ekle", onAddToGroup, enabled = count > 0)
+            BarButton(Tx.t(R.string.add_to_group_btn), onAddToGroup, enabled = count > 0)
             BarButton("$removeLabel ($count)", onRemove, danger = true, enabled = count > 0, leading = Icons.Outlined.DeleteOutline)
         }
     }
@@ -288,8 +291,8 @@ fun SelectionNote(shizukuReady: Boolean) {
             .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Info, null, Modifier.size(16.dp), tint = Ng.ActiveIcon)
             Spacer(Modifier.width(8.dp))
-            Text("Shizuku ile tek onay sonrası uygulamalar arka arkaya kaldırılır." +
-                if (shizukuReady) "" else " Shizuku hazır değilse Android'in kaldırma ekranı sırayla açılır.",
+            Text(Tx.t(R.string.shizuku_uninstall_hint) +
+                if (shizukuReady) "" else Tx.t(R.string.shizuku_uninstall_hint2),
                 fontSize = 11.sp, color = Ng.Secondary)
         }
     }
@@ -314,24 +317,24 @@ fun statusLine(row: AppRow, now: Long): Pair<String, Boolean> {
     val r = row.rule
     val parts = mutableListOf<String>()
     var warn = false
-    if (r.permanentMute) parts += "Kalıcı sessiz"
-    if (r.isSnoozed(now)) { parts += "${MainViewModel.formatRemaining(r.muteUntilEpochMs!! - now)} kaldı"; warn = parts.size == 1 }
+    if (r.permanentMute) parts += Tx.t(R.string.reason_permanent)
+    if (r.isSnoozed(now)) { parts += Tx.t(R.string.time_left, MainViewModel.formatRemaining(r.muteUntilEpochMs!! - now)); warn = parts.size == 1 }
     when (r.alertMode) {
-        AlertMode.SOUND -> parts += "Sesli"
-        AlertMode.VIBRATE -> parts += "Sadece titreşim"
-        AlertMode.SILENT -> parts += "Sessiz"
+        AlertMode.SOUND -> parts += Tx.t(R.string.alert_sound)
+        AlertMode.VIBRATE -> parts += Tx.t(R.string.alert_vibrate_only)
+        AlertMode.SILENT -> parts += Tx.t(R.string.alert_silent)
         else -> Unit
     }
     when (r.freezeMode) {
-        FreezeMode.SUSPENDED -> parts += "Donduruldu"
-        FreezeMode.HIDDEN -> parts += "Gizli"
+        FreezeMode.SUSPENDED -> parts += Tx.t(R.string.group_all_frozen)
+        FreezeMode.HIDDEN -> parts += Tx.t(R.string.filter_hidden)
         else -> Unit
     }
-    if (r.internetBlocked) parts += "İnternet kesili"
+    if (r.internetBlocked) parts += Tx.t(R.string.group_all_offline)
     val kw = r.keywordWhitelist.size + r.keywordBlacklist.size
-    if (kw > 0) parts += "Filtre: $kw"
-    row.effective.profileMuteSource?.let { parts += "Profil: $it" }
-    return (if (parts.isEmpty()) "Normal (Sistem)" else parts.joinToString(" • ")) to warn
+    if (kw > 0) parts += Tx.t(R.string.state_filter, kw)
+    row.effective.profileMuteSource?.let { parts += Tx.t(R.string.reason_profile_named, it) }
+    return (if (parts.isEmpty()) Tx.t(R.string.state_normal_system) else parts.joinToString(" • ")) to warn
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -357,18 +360,18 @@ fun AppRowCard(row: AppRow, vm: MainViewModel, open: (SheetKind, String?) -> Uni
                     Text(status, fontSize = 12.sp, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = when { warn -> Ng.Warn; active -> Ng.ActiveIcon; else -> Ng.Secondary })
                     val u = row.usage
-                    val usageText = if (u != null) "Wi-Fi: ${format(u.wifi)} • Mobil: ${format(u.mobile)}" else "Veri: izin gerekli"
-                    Text(usageText + if (row.mutedToday > 0) " • ${row.mutedToday} susturuldu" else "",
+                    val usageText = if (u != null) Tx.t(R.string.usage_row, format(u.wifi), format(u.mobile)) else Tx.t(R.string.usage_row_needs_perm)
+                    Text(usageText + if (row.mutedToday > 0) Tx.t(R.string.muted_count_suffix, row.mutedToday) else "",
                         fontSize = 11.sp, color = Ng.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(ButtonGap)) {
-                RuleIconButton(Icons.Outlined.NotificationsOff, "Kalıcı sustur", r.permanentMute, { vm.togglePermanent(row.app.pkg) })
-                RuleIconButton(Icons.Outlined.Schedule, "Süreli sessiz", r.isSnoozed(now), { open(SheetKind.SNOOZE, row.app.pkg) })
-                RuleIconButton(alertIcon(r.alertMode), "Bildirim şekli", r.alertMode != AlertMode.PASS_THROUGH, { open(SheetKind.ALERT, row.app.pkg) })
+                RuleIconButton(Icons.Outlined.NotificationsOff, Tx.t(R.string.mute_permanent), r.permanentMute, { vm.togglePermanent(row.app.pkg) })
+                RuleIconButton(Icons.Outlined.Schedule, Tx.t(R.string.reason_snooze), r.isSnoozed(now), { open(SheetKind.SNOOZE, row.app.pkg) })
+                RuleIconButton(alertIcon(r.alertMode), Tx.t(R.string.notif_style), r.alertMode != AlertMode.PASS_THROUGH, { open(SheetKind.ALERT, row.app.pkg) })
                 RuleIconButton(if (r.freezeMode == FreezeMode.HIDDEN) Icons.Outlined.VisibilityOff else Icons.Outlined.AcUnit,
-                    "Dondur / gizle", r.freezeMode != FreezeMode.NONE, { open(SheetKind.FREEZE, row.app.pkg) })
-                RuleIconButton(Icons.Outlined.WifiOff, "İnternet kes", r.internetBlocked, { vm.toggleInternet(row.app.pkg, row.app.uid) })
+                    Tx.t(R.string.freeze_hide), r.freezeMode != FreezeMode.NONE, { open(SheetKind.FREEZE, row.app.pkg) })
+                RuleIconButton(Icons.Outlined.WifiOff, Tx.t(R.string.cut_internet_btn), r.internetBlocked, { vm.toggleInternet(row.app.pkg, row.app.uid) })
             }
         }
     }

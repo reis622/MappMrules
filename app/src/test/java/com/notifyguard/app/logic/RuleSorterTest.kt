@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RuleSorterTest {
+    init { com.notifyguard.app.TestResources.install("tr") }
+
     data class App(val label: String, val pkg: String)
 
     @Test

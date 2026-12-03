@@ -1,5 +1,8 @@
 package com.notifyguard.app.ui.screens
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,14 +54,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
-private val dateFmt = DateTimeFormatter.ofPattern("d MMM HH:mm", TR)
+private val dateFmt = DateTimeFormatter.ofPattern("d MMM HH:mm", java.util.Locale.getDefault())
 
 private fun badge(type: String): String = when (runCatching { MuteReason.valueOf(type) }.getOrNull()) {
-    MuteReason.SNOOZE -> "Süreli Sessiz"
-    MuteReason.PERMANENT -> "Kalıcı Sessiz"
-    MuteReason.KEYWORD -> "Anahtar Kelime"
-    MuteReason.PROFILE -> "Profil"
-    MuteReason.FROZEN -> "Donduruldu/Gizli"
+    MuteReason.SNOOZE -> Tx.t(R.string.filter_snoozed)
+    MuteReason.PERMANENT -> Tx.t(R.string.badge_permanent)
+    MuteReason.KEYWORD -> Tx.t(R.string.badge_keyword)
+    MuteReason.PROFILE -> Tx.t(R.string.reason_profile)
+    MuteReason.FROZEN -> Tx.t(R.string.reason_frozen)
     null -> type
 }
 
@@ -74,21 +77,21 @@ fun HistoryScreen(vm: MainViewModel) {
         listOfNotNull(it.appLabel, it.title, it.text, it.reason).any { s -> s.lowercase(TR).contains(query) }
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Geçmiş", "${all.size} susturulan bildirim • son 7 gün / en fazla 1000") {
-            TextButton({ confirm = true }, enabled = all.isNotEmpty()) { Text("Geçmişi Temizle", color = if (all.isNotEmpty()) Ng.Danger else Ng.Muted, fontSize = 13.sp) }
+        ScreenHeader(Tx.t(R.string.tab_history), Tx.p(R.plurals.history_subtitle, all.size, all.size)) {
+            TextButton({ confirm = true }, enabled = all.isNotEmpty()) { Text(Tx.t(R.string.clear_history_btn), color = if (all.isNotEmpty()) Ng.Danger else Ng.Muted, fontSize = 13.sp) }
         }
         Row(Modifier.fillMaxWidth().padding(12.dp).height(42.dp).clip(RoundedCornerShape(10.dp)).background(Ng.Card)
             .border(1.dp, Ng.Border, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Search, null, Modifier.size(18.dp), tint = Ng.Secondary)
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
-                if (q.isEmpty()) Text("Geçmişte ara", fontSize = 14.sp, color = Ng.Muted)
+                if (q.isEmpty()) Text(Tx.t(R.string.search_history), fontSize = 14.sp, color = Ng.Muted)
                 BasicTextField(q, { q = it }, singleLine = true, textStyle = TextStyle(color = Ng.Text, fontSize = 14.sp),
                     cursorBrush = SolidColor(Ng.ActiveIcon), modifier = Modifier.fillMaxWidth())
             }
         }
         if (list.isEmpty()) {
-            Text(if (all.isEmpty()) "Henüz susturulan bildirim yok" else "Eşleşen kayıt yok", color = Ng.Muted, fontSize = 13.sp,
+            Text(if (all.isEmpty()) Tx.t(R.string.history_empty) else Tx.t(R.string.history_no_match), color = Ng.Muted, fontSize = 13.sp,
                 modifier = Modifier.fillMaxWidth().padding(32.dp))
         }
         LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -114,8 +117,8 @@ fun HistoryScreen(vm: MainViewModel) {
         }
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, containerColor = Ng.Sheet,
-        title = { Text("Geçmişi temizle?", color = Ng.Text) },
-        text = { Text("Tüm susturulan bildirim kayıtları silinecek.", color = Ng.Secondary) },
-        confirmButton = { TextButton({ vm.clearHistory(); confirm = false }) { Text("Temizle", color = Ng.Danger) } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Vazgeç", color = Ng.Secondary) } })
+        title = { Text(Tx.t(R.string.clear_history_q), color = Ng.Text) },
+        text = { Text(Tx.t(R.string.clear_history_hint), color = Ng.Secondary) },
+        confirmButton = { TextButton({ vm.clearHistory(); confirm = false }) { Text(Tx.t(R.string.clear), color = Ng.Danger) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(Tx.t(R.string.cancel), color = Ng.Secondary) } })
 }

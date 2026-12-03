@@ -6,6 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SelectionAndUninstallTest {
+    init { com.notifyguard.app.TestResources.install("tr") }
+
     private val self = "com.notifyguard.app"
 
     @Test fun selection_longPressToggleSelectAllAndClear() {

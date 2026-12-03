@@ -1,5 +1,8 @@
 package com.notifyguard.app.schedule
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -42,8 +45,8 @@ object ProfileScheduler {
             val count = repo.db.history().countSince(rule.packageName, since)
             repo.putRule(rule.copy(muteUntilEpochMs = null, snoozeStartedAtMs = null))
             DigestNotifier.post(context, "snooze:${rule.packageName}",
-                "MappMrules — Süreli sessiz bitti: ${app.labelOf(rule.packageName)} ($count susturulan bildirim)",
-                if (count > 0) "Geçmiş sekmesinden susturulan bildirimleri görebilirsiniz." else "Bu sürede susturulan bildirim olmadı.")
+                Tx.p(R.plurals.digest_snooze_title, count, app.labelOf(rule.packageName), count),
+                if (count > 0) Tx.t(R.string.digest_see_history) else Tx.t(R.string.digest_none_muted))
         }
 
         // 2) Profil geçişleri
@@ -58,9 +61,9 @@ object ProfileScheduler {
             val start = prefs.getLong("start:$id", now)
             edit.remove("start:$id")
             if (p != null && p.digestOnEnd) {
-                val count = repo.db.history().countReasonSince("Profil: ${p.name}", start)
-                DigestNotifier.post(context, "profile:$id", "MappMrules — Profil bitti: ${p.name} ($count susturulan bildirim)",
-                    "Temel kurallar geri yüklendi. Ayrıntılar Geçmiş sekmesinde.")
+                val count = repo.db.history().countReasonSince(Tx.t(R.string.digest_profile_source, p.name), start)
+                DigestNotifier.post(context, "profile:$id", Tx.p(R.plurals.digest_profile_title, count, p.name, count),
+                    Tx.t(R.string.digest_profile_text))
             }
         }
         edit.putStringSet("active", activeNow).apply()

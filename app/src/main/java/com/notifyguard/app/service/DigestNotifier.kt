@@ -1,5 +1,7 @@
 package com.notifyguard.app.service
 
+import com.notifyguard.app.Tx
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,8 +23,8 @@ object DigestNotifier {
     fun ensureChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Toplu özet", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Süreli sessiz veya profil bittiğinde susturulan bildirimlerin özeti"
+            NotificationChannel(CHANNEL, Tx.t(R.string.digest_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = Tx.t(R.string.digest_channel_desc)
             },
         )
     }
@@ -51,7 +53,7 @@ object DigestNotifier {
         val summary = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_guard)
             .setContentTitle("MappMrules")
-            .setContentText("Toplu özet")
+            .setContentText(Tx.t(R.string.digest_channel))
             .setGroup(GROUP).setGroupSummary(true).setAutoCancel(true).setContentIntent(pi)
             .build()
         try {

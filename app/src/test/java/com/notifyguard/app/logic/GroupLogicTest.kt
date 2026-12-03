@@ -7,6 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GroupLogicTest {
+    init { com.notifyguard.app.TestResources.install("tr") }
+
     private val now = 1_000_000L
     private val social = AppGroup(1, "Sosyal Medya", listOf("ig", "x", "tt", "fb", "tg", "wa", "sc"))
     private val shop = AppGroup(2, "Alışveriş", listOf("trendyol", "hb", "temu"))

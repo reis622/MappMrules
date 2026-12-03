@@ -1,5 +1,8 @@
 package com.notifyguard.app.shizuku
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.content.Context
 import android.content.pm.PackageManager
 import com.notifyguard.app.data.Repository
@@ -50,7 +53,7 @@ class Enforcer(private val context: Context, private val repo: Repository) {
         // 1) Dondur / Gizle
         val curFreeze = appliedFreeze(pkg)
         if (desired.freezeMode != curFreeze) {
-            if (!ready) freezeRes = OpResult(false, "Dondurma ve gizleme için Shizuku gerekli")
+            if (!ready) freezeRes = OpResult(false, Tx.t(R.string.need_shizuku_freeze))
             else {
                 var ok = true
                 when (curFreeze) {
@@ -73,11 +76,11 @@ class Enforcer(private val context: Context, private val repo: Repository) {
         // 2) İnternet (zincir 3 yeniden başlatmada silinir; forceNet ile yeniden uygulanır)
         val curNet = appliedNet(pkg)
         if (desired.internetBlocked && (forceNet || !curNet)) {
-            netRes = if (!ready) OpResult(false, "İnternet kesme için Shizuku gerekli")
+            netRes = if (!ready) OpResult(false, Tx.t(R.string.need_shizuku_net))
             else NetworkController.setBlocked(pkg, uid, true)
             if (netRes.ok) prefs.edit().putBoolean("net:$pkg", true).apply()
         } else if (!desired.internetBlocked && curNet) {
-            netRes = if (!ready) OpResult(false, "İnternet kuralını kaldırmak için Shizuku gerekli")
+            netRes = if (!ready) OpResult(false, Tx.t(R.string.need_shizuku_net_remove))
             else NetworkController.setBlocked(pkg, uid, false)
             if (netRes.ok) prefs.edit().remove("net:$pkg").apply()
         }
@@ -88,7 +91,7 @@ class Enforcer(private val context: Context, private val repo: Repository) {
             if (!ready) {
                 RuleCache.channelControlled.remove(pkg)
                 if (desired.alertMode != AlertMode.PASS_THROUGH)
-                    alertRes = OpResult(false, "Shizuku hazır değil; bildirim şekli MappMrules tarafından çalınacak")
+                    alertRes = OpResult(false, Tx.t(R.string.shizuku_not_ready_fallback))
             } else {
                 if (curAlert != AlertMode.PASS_THROUGH && desired.alertMode != curAlert) {
                     alertRes = ShizukuChannelController.restore(pkg, uid, repo.db.backups())
@@ -125,7 +128,7 @@ class Enforcer(private val context: Context, private val repo: Repository) {
 
     /** Shizuku ile izinleri otomatik verir (Kullanım erişimi, bildirim dinleyici, POST_NOTIFICATIONS). */
     suspend fun autoGrantPermissions(): List<String> {
-        if (!ShizukuBridge.isReady) return listOf("Shizuku hazır değil")
+        if (!ShizukuBridge.isReady) return listOf(Tx.t(R.string.shizuku_not_ready))
         val me = context.packageName
         val out = mutableListOf<String>()
         val cmds = buildList {
@@ -133,12 +136,12 @@ class Enforcer(private val context: Context, private val repo: Repository) {
             add("cmd notification allow_listener $me/${com.notifyguard.app.service.NotifyGuardListenerService::class.java.name}")
             if (android.os.Build.VERSION.SDK_INT >= 33) add("pm grant $me android.permission.POST_NOTIFICATIONS")
         }
-        val names = listOf("Kullanım erişimi", "Bildirim erişimi", "Bildirim izni")
+        val names = listOf(Tx.t(R.string.perm_usage), Tx.t(R.string.perm_notif_access), Tx.t(R.string.perm_notif_post))
         cmds.forEachIndexed { i, c ->
             val r = ShizukuBridge.exec(c)
             if (!r.ok) {
                 android.util.Log.w("NG-Enforcer", "grant failed: ${r.out.take(200)}")
-                out += "${names.getOrElse(i) { "Bir izin" }} otomatik verilemedi"
+                out += Tx.t(R.string.grant_failed_named, names.getOrElse(i) { Tx.t(R.string.a_permission) })
             }
         }
         return out

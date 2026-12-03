@@ -1,5 +1,8 @@
 package com.notifyguard.app.ui
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.app.Application
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -53,11 +56,14 @@ import java.time.ZoneId
 
 data class AppItem(val pkg: String, val label: String, val uid: Int, val isSystem: Boolean, val launchable: Boolean, val enabled: Boolean)
 
-enum class FilterTab(val label: String) {
-    ALL("Tümü"), MUTED("Sessizde"), SNOOZED("Süreli Sessiz"), NET("İnternet Kesili"), HIDDEN("Gizli")
+enum class FilterTab(@androidx.annotation.StringRes val labelRes: Int) {
+    ALL(R.string.filter_all), MUTED(R.string.filter_muted), SNOOZED(R.string.filter_snoozed), NET(R.string.filter_net), HIDDEN(R.string.filter_hidden);
+    val label: String get() = Tx.t(labelRes)
 }
 
-enum class Timeframe(val label: String) { WEEKLY("Haftalık"), MONTHLY("Aylık") }
+enum class Timeframe(@androidx.annotation.StringRes val labelRes: Int) { WEEKLY(R.string.timeframe_weekly), MONTHLY(R.string.timeframe_monthly);
+    val label: String get() = Tx.t(labelRes)
+}
 
 data class Row(val app: AppItem, val rule: AppRule, val effective: EffectiveRule, val usage: Usage?, val mutedToday: Int)
 
@@ -196,27 +202,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun requireShizuku(what: String): Boolean {
         if (ShizukuBridge.isReady) return true
-        msg("$what için Shizuku gerekli")
+        msg(Tx.t(R.string.need_shizuku_for, what))
         _events.tryEmit(UiEvent.OpenShizuku)
         return false
     }
 
     fun togglePermanent(pkg: String) = viewModelScope.launch {
         val (_, n) = repo.updateRule(pkg) { it.copy(permanentMute = !it.permanentMute) }
-        msg(if (n.permanentMute) "Kalıcı olarak susturuldu" else "Kalıcı susturma kaldırıldı")
+        msg(if (n.permanentMute) Tx.t(R.string.muted_permanent_on) else Tx.t(R.string.muted_permanent_off))
     }
 
     fun snooze(pkg: String, durationMs: Long) = viewModelScope.launch {
         val now = System.currentTimeMillis()
         repo.updateRule(pkg) { it.copy(muteUntilEpochMs = now + durationMs, snoozeStartedAtMs = it.snoozeStartedAtMs?.takeIf { _ -> it.isSnoozed(now) } ?: now) }
         ProfileScheduler.scheduleNext(app)
-        msg("Süreli sessiz: ${formatRemaining(durationMs)}")
+        msg(Tx.t(R.string.snooze_on, formatRemaining(durationMs)))
     }
 
     fun clearSnooze(pkg: String) = viewModelScope.launch {
         repo.updateRule(pkg) { it.copy(muteUntilEpochMs = null, snoozeStartedAtMs = null) }
         ProfileScheduler.scheduleNext(app)
-        msg("Süreli sessiz kaldırıldı")
+        msg(Tx.t(R.string.snooze_off))
     }
 
     fun setAlert(pkg: String, mode: AlertMode) = viewModelScope.launch {
@@ -224,31 +230,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val r = app.enforcer.syncPackage(pkg)
         val a = r.alert
         msg(when {
-            a == null -> if (mode == AlertMode.PASS_THROUGH) "Sistem varsayılanına dönüldü" else "Bildirim şekli ayarlandı"
+            a == null -> if (mode == AlertMode.PASS_THROUGH) Tx.t(R.string.alert_default_restored) else Tx.t(R.string.channel_applied)
             a.ok -> a.message
-            else -> if (mode == AlertMode.PASS_THROUGH) a.message else "Bildirim şekli ayarlandı. ${a.message}"
+            else -> if (mode == AlertMode.PASS_THROUGH) a.message else Tx.t(R.string.alert_set_msg, a.message)
         })
     }
 
     fun setFreeze(pkg: String, mode: FreezeMode) = viewModelScope.launch {
-        if (!requireShizuku("Dondur / Gizle")) return@launch
+        if (!requireShizuku(Tx.t(R.string.freeze_or_hide_title))) return@launch
         val (old, _) = repo.updateRule(pkg) { it.copy(freezeMode = mode) }
         val r = app.enforcer.syncPackage(pkg)
         val f = r.freeze
         if (f != null && !f.ok) { repo.putRule(old); msg(f.message) }
-        else msg(when (mode) { FreezeMode.SUSPENDED -> "Donduruldu"; FreezeMode.HIDDEN -> "Gizlendi"; FreezeMode.NONE -> "Normal hale getirildi" })
+        else msg(when (mode) { FreezeMode.SUSPENDED -> Tx.t(R.string.group_all_frozen); FreezeMode.HIDDEN -> Tx.t(R.string.hidden_done); FreezeMode.NONE -> Tx.t(R.string.back_to_normal) })
         refreshApps()
     }
 
     fun toggleInternet(pkg: String, uid: Int) = viewModelScope.launch {
         val current = rules.value[pkg]?.internetBlocked == true
-        if (!current && !NetworkController.supported) { msg("İnternet kesme Android 13 ve üzeri sürümlerde kullanılabilir"); return@launch }
-        if (!current && uid % 100_000 < 10_000) { msg("Sistem uygulamalarında internet kesilemez"); return@launch }
-        if (!requireShizuku("İnternet kesme")) return@launch
+        if (!current && !NetworkController.supported) { msg(Tx.t(R.string.net_needs_a13)); return@launch }
+        if (!current && uid % 100_000 < 10_000) { msg(Tx.t(R.string.net_no_system)); return@launch }
+        if (!requireShizuku(Tx.t(R.string.cut_internet))) return@launch
         val (old, n) = repo.updateRule(pkg) { it.copy(internetBlocked = !current) }
         val net = app.enforcer.syncPackage(pkg).net
         if (net != null && !net.ok) { repo.putRule(old); msg(net.message) }
-        else msg(if (n.internetBlocked) "İnternet kesildi (Wi-Fi + mobil)" else "İnternet açıldı")
+        else msg(if (n.internetBlocked) Tx.t(R.string.net_cut_both) else Tx.t(R.string.net_unblocked))
     }
 
     fun addKeyword(pkg: String, white: Boolean, word: String) = viewModelScope.launch {
@@ -267,22 +273,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun requestShizuku() {
-        if (!ShizukuBridge.requestPermission()) msg("Shizuku çalışmıyor veya izin reddedildi; Shizuku uygulamasını açın")
+        if (!ShizukuBridge.requestPermission()) msg(Tx.t(R.string.shizuku_not_running_msg))
     }
 
     fun syncNow() = viewModelScope.launch {
-        if (!requireShizuku("Senkronizasyon")) return@launch
+        if (!requireShizuku(Tx.t(R.string.sync_title))) return@launch
         val grantErr = app.enforcer.autoGrantPermissions()
         val errs = app.enforcer.syncAll(forceNet = true)
         refreshPerms(); refreshUsage()
-        msg(if (errs.isEmpty() && grantErr.isEmpty()) "Kurallar senkronize edildi" else "Senkronize edildi, ${errs.size + grantErr.size} uyarı: ${(grantErr + errs).first()}")
+        msg(if (errs.isEmpty() && grantErr.isEmpty()) Tx.t(R.string.rules_synced) else Tx.t(R.string.synced_with_warnings, errs.size + grantErr.size, (grantErr + errs).first()))
     }
 
     fun grantUsageViaShizuku() = viewModelScope.launch {
-        if (!requireShizuku("Kullanım erişimi")) return@launch
+        if (!requireShizuku(Tx.t(R.string.perm_usage))) return@launch
         val e = app.enforcer.autoGrantPermissions()
         refreshPerms(); refreshUsage()
-        msg(if (e.isEmpty()) "İzinler Shizuku ile verildi" else e.first())
+        msg(if (e.isEmpty()) Tx.t(R.string.perms_granted_shizuku) else e.first())
     }
 
     // ---------- Çoklu seçim ----------
@@ -297,17 +303,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val i = pm.getLaunchIntentForPackage(pkg)
         if (i == null) {
             val hidden = rules.value[pkg]?.freezeMode == FreezeMode.HIDDEN || rowsByPkg.value[pkg]?.app?.enabled == false
-            msg(if (hidden) "Bu uygulama gizli; açmak için önce normal hale getirin" else "Bu uygulamanın açılabilecek bir ekranı yok")
+            msg(if (hidden) Tx.t(R.string.app_hidden_unhide_first) else Tx.t(R.string.app_no_launch))
             return
         }
-        runCatching { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { msg("Uygulama açılamadı") }
+        runCatching { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { msg(Tx.t(R.string.app_open_failed)) }
     }
 
     fun openAppInfo(pkg: String) {
         runCatching {
             app.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { msg("Uygulama ayarları açılamadı") }
+        }.onFailure { msg(Tx.t(R.string.app_settings_failed)) }
     }
 
     // ---------- Gruplar ----------
@@ -318,7 +324,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             is GroupLogic.NameCheck.Error -> msg(c.message)
             is GroupLogic.NameCheck.Ok -> {
                 val id = repo.createGroup(c.name, members.toList())
-                msg(if (members.isEmpty()) "\"${c.name}\" grubu oluşturuldu" else "\"${c.name}\" grubu ${members.size} uygulamayla oluşturuldu")
+                msg(if (members.isEmpty()) Tx.t(R.string.group_created, c.name) else Tx.p(R.plurals.group_created_with_apps, members.size, c.name, members.size))
                 onCreated(id)
             }
         }
@@ -327,7 +333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun renameGroup(id: Long, name: String) = viewModelScope.launch {
         when (val c = validateGroupName(name, id)) {
             is GroupLogic.NameCheck.Error -> msg(c.message)
-            is GroupLogic.NameCheck.Ok -> { repo.renameGroup(id, c.name); msg("Grup adı güncellendi") }
+            is GroupLogic.NameCheck.Ok -> { repo.renameGroup(id, c.name); msg(Tx.t(R.string.group_renamed)) }
         }
     }
 
@@ -335,31 +341,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
         repo.deleteGroup(id)
         if (openGroupId.value == id) openGroupId.value = null
-        msg("\"${g.name}\" grubu silindi (uygulamalar ve kuralları olduğu gibi kaldı)")
+        msg(Tx.t(R.string.group_deleted, g.name))
     }
 
     fun addToGroup(id: Long, pkgs: Collection<String>) = viewModelScope.launch {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
         val added = pkgs.filter { it !in g.members }
         repo.addToGroup(id, added)
-        msg(if (added.isEmpty()) "Seçilen uygulamalar zaten \"${g.name}\" grubunda" else "${added.size} uygulama \"${g.name}\" grubuna eklendi")
+        msg(if (added.isEmpty()) Tx.t(R.string.group_already_has, g.name) else Tx.p(R.plurals.group_added_n, added.size, added.size, g.name))
     }
 
     fun removeFromGroup(id: Long, pkgs: Collection<String>) = viewModelScope.launch {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
         repo.removeFromGroup(id, pkgs)
-        msg("${pkgs.size} uygulama \"${g.name}\" grubundan çıkarıldı")
+        msg(Tx.p(R.plurals.group_removed_n, pkgs.size, pkgs.size, g.name))
     }
 
     fun toggleMembership(id: Long, pkg: String) = viewModelScope.launch {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
-        if (pkg in g.members) { repo.removeFromGroup(id, listOf(pkg)); msg("\"${g.name}\" grubundan çıkarıldı") }
-        else { repo.addToGroup(id, listOf(pkg)); msg("\"${g.name}\" grubuna eklendi") }
+        if (pkg in g.members) { repo.removeFromGroup(id, listOf(pkg)); msg(Tx.t(R.string.group_removed_one, g.name)) }
+        else { repo.addToGroup(id, listOf(pkg)); msg(Tx.t(R.string.group_added_one, g.name)) }
     }
 
     fun setGroupMembers(id: Long, pkgs: Collection<String>) = viewModelScope.launch {
         repo.setGroupMembers(id, pkgs)
-        msg("Grup güncellendi: ${pkgs.size} uygulama")
+        msg(Tx.p(R.plurals.group_updated_n, pkgs.size, pkgs.size))
     }
 
     /** Cihazda hâlâ yüklü olan grup üyeleri. */
@@ -373,19 +379,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleGroupMute(id: Long) = viewModelScope.launch {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
         val members = installedMembers(g)
-        if (members.isEmpty()) { msg("Grupta uygulama yok"); return@launch }
+        if (members.isEmpty()) { msg(Tx.t(R.string.group_no_apps)); return@launch }
         val target = !groupState(g).allMuted
         members.forEach { pkg -> repo.updateRule(pkg) { it.copy(permanentMute = target) } }
-        msg(if (target) "${g.name}: ${members.size} uygulama susturuldu" else "${g.name}: susturma kaldırıldı")
+        msg(if (target) Tx.p(R.plurals.group_muted_n, members.size, g.name, members.size) else Tx.t(R.string.group_unmuted, g.name))
     }
 
     fun toggleGroupInternet(id: Long) = viewModelScope.launch {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
         val members = installedMembers(g)
-        if (members.isEmpty()) { msg("Grupta uygulama yok"); return@launch }
+        if (members.isEmpty()) { msg(Tx.t(R.string.group_no_apps)); return@launch }
         val target = !groupState(g).allNetBlocked
-        if (target && !NetworkController.supported) { msg("İnternet kesme Android 13 ve üzeri sürümlerde kullanılabilir"); return@launch }
-        if (!requireShizuku("İnternet kesme")) return@launch
+        if (target && !NetworkController.supported) { msg(Tx.t(R.string.net_needs_a13)); return@launch }
+        if (!requireShizuku(Tx.t(R.string.cut_internet))) return@launch
         val rowMap = rowsByPkg.value
         val (eligible, system) = members.partition { (rowMap[it]?.app?.uid ?: app.enforcer.uidOf(it)) % 100_000 >= 10_000 }
         val targets = if (target) eligible.filter { rules.value[it]?.internetBlocked != true } else members.filter { rules.value[it]?.internetBlocked == true }
@@ -397,17 +403,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val skipped = if (target) system.size else 0
         msg(buildString {
-            append(if (target) "${g.name}: $ok uygulamanın interneti kesildi" else "${g.name}: $ok uygulamanın interneti açıldı")
-            if (fail > 0) append(", $fail uygulamada yapılamadı")
-            if (skipped > 0) append(", $skipped sistem uygulaması atlandı")
+            append(if (target) Tx.p(R.plurals.group_net_cut_n, ok, g.name, ok) else Tx.p(R.plurals.group_net_restored_n, ok, g.name, ok))
+            if (fail > 0) append(Tx.t(R.string.suffix_failed_n, fail))
+            if (skipped > 0) append(Tx.p(R.plurals.suffix_system_skipped_n, skipped, skipped))
         })
     }
 
     fun toggleGroupFreeze(id: Long) = viewModelScope.launch {
         val g = groups.value.firstOrNull { it.id == id } ?: return@launch
         val members = installedMembers(g)
-        if (members.isEmpty()) { msg("Grupta uygulama yok"); return@launch }
-        if (!requireShizuku("Dondurma")) return@launch
+        if (members.isEmpty()) { msg(Tx.t(R.string.group_no_apps)); return@launch }
+        if (!requireShizuku(Tx.t(R.string.freeze_title))) return@launch
         val freeze = !groupState(g).allFrozen
         val protectedSet = UninstallPlanner.protectedPackages(app.packageName)
         val targets = if (freeze) members.filter { it !in protectedSet && (rules.value[it]?.freezeMode ?: FreezeMode.NONE) == FreezeMode.NONE }
@@ -420,8 +426,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (f != null && !f.ok) { repo.putRule(old); fail++ } else ok++
         }
         msg(buildString {
-            append(if (freeze) "${g.name}: $ok uygulama donduruldu" else "${g.name}: $ok uygulama normal hale getirildi")
-            if (fail > 0) append(", $fail uygulamada yapılamadı")
+            append(if (freeze) Tx.p(R.plurals.group_frozen_n, ok, g.name, ok) else Tx.p(R.plurals.group_normal_n, ok, g.name, ok))
+            if (fail > 0) append(Tx.t(R.string.suffix_failed_n, fail))
         })
         refreshApps()
     }
@@ -476,9 +482,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         currentSystem = c
         if (c == null) {
             if (sysRemoved.isNotEmpty() || sysKept.isNotEmpty()) msg(buildString {
-                append("${sysRemoved.size} uygulama kaldırıldı")
-                if (sysKept.isNotEmpty()) append(", ${sysKept.size} uygulama yerinde bırakıldı")
-                if (sysSkipped > 0) append(", $sysSkipped atlandı")
+                append(Tx.p(R.plurals.removed_n_apps, sysRemoved.size, sysRemoved.size))
+                if (sysKept.isNotEmpty()) append(Tx.p(R.plurals.suffix_kept_n, sysKept.size, sysKept.size))
+                if (sysSkipped > 0) append(Tx.t(R.string.suffix_skipped_n, sysSkipped))
             })
             refreshApps()
             return
@@ -513,7 +519,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ProfileScheduler.tick(app)
     }
 
-    fun clearHistory() = viewModelScope.launch { repo.clearHistory(); msg("Geçmiş temizlendi") }
+    fun clearHistory() = viewModelScope.launch { repo.clearHistory(); msg(Tx.t(R.string.history_cleared)) }
 
     fun labelOf(pkg: String) = app.labelOf(pkg)
     fun allApps(): List<AppItem> = apps.value.orEmpty()
@@ -524,7 +530,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val totalMin = (ms / 60_000).coerceAtLeast(1)
             val d = totalMin / (24 * 60); val h = (totalMin % (24 * 60)) / 60; val m = totalMin % 60
             return buildList {
-                if (d > 0) add("$d gün"); if (h > 0) add("$h sa"); if (d == 0L && m > 0) add("$m dk")
+                if (d > 0) add(Tx.t(R.string.remaining_days, d)); if (h > 0) add(Tx.t(R.string.remaining_hours, h)); if (d == 0L && m > 0) add(Tx.t(R.string.remaining_minutes, m))
             }.joinToString(" ")
         }
     }

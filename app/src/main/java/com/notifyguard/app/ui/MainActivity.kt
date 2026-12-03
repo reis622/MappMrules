@@ -1,5 +1,8 @@
 package com.notifyguard.app.ui
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -132,13 +135,13 @@ class MainActivity : ComponentActivity() {
                         )
                         NavigationBarItem(tab.intValue == TAB_APPS, { tab.intValue = TAB_APPS }, {
                             BadgedBox(badge = { if (!perms.allOk) Badge(containerColor = Ng.Warn) }) { Icon(Icons.Outlined.Apps, null) }
-                        }, label = { Text("Uygulamalar") }, colors = colors)
+                        }, label = { Text(Tx.t(R.string.tab_apps)) }, colors = colors)
                         NavigationBarItem(tab.intValue == TAB_GROUPS, { tab.intValue = TAB_GROUPS },
-                            { Icon(Icons.Outlined.Folder, null) }, label = { Text("Gruplar") }, colors = colors)
+                            { Icon(Icons.Outlined.Folder, null) }, label = { Text(Tx.t(R.string.tab_groups)) }, colors = colors)
                         NavigationBarItem(tab.intValue == TAB_PROFILES, { tab.intValue = TAB_PROFILES },
-                            { Icon(Icons.Outlined.EventNote, null) }, label = { Text("Profiller") }, colors = colors)
+                            { Icon(Icons.Outlined.EventNote, null) }, label = { Text(Tx.t(R.string.tab_profiles)) }, colors = colors)
                         NavigationBarItem(tab.intValue == TAB_HISTORY, { tab.intValue = TAB_HISTORY },
-                            { Icon(Icons.Outlined.History, null) }, label = { Text("Geçmiş") }, colors = colors)
+                            { Icon(Icons.Outlined.History, null) }, label = { Text(Tx.t(R.string.tab_history)) }, colors = colors)
                     }
                 }
             },

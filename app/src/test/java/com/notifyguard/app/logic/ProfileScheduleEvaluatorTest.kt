@@ -12,6 +12,8 @@ import java.time.DayOfWeek.*
 import java.time.LocalDateTime
 
 class ProfileScheduleEvaluatorTest {
+    init { com.notifyguard.app.TestResources.install("tr") }
+
     private fun m(h: Int, min: Int = 0) = h * 60 + min
 
     @Test fun workWindow_weekdaysOnly() {

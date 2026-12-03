@@ -1,5 +1,8 @@
 package com.notifyguard.app.logic
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import java.text.Collator
 
 /** Uygulama grubu (Sosyal Medya, Banka & Finans, Alışveriş ...). Üye sırası eklenme sırasıdır. */
@@ -34,11 +37,11 @@ object GroupLogic {
     /** Ad doğrulama: boş olamaz, en fazla 32 karakter, aynı adla (büyük/küçük harf ve Türkçe karakter duyarsız) ikinci grup olmaz. */
     fun validateName(raw: String, existing: List<AppGroup>, editingId: Long? = null): NameCheck {
         val name = raw.trim().replace(Regex("\\s+"), " ")
-        if (name.isEmpty()) return NameCheck.Error("Grup adı boş olamaz")
-        if (name.length > MAX_NAME) return NameCheck.Error("Grup adı en fazla $MAX_NAME karakter olabilir")
+        if (name.isEmpty()) return NameCheck.Error(Tx.t(R.string.group_name_empty))
+        if (name.length > MAX_NAME) return NameCheck.Error(Tx.t(R.string.group_name_too_long, MAX_NAME))
         val collator = Collator.getInstance(TR).apply { strength = Collator.SECONDARY }
         if (existing.any { it.id != editingId && collator.compare(it.name.trim(), name) == 0 })
-            return NameCheck.Error("Bu adla bir grup zaten var")
+            return NameCheck.Error(Tx.t(R.string.group_name_exists))
         return NameCheck.Ok(name)
     }
 
@@ -61,28 +64,28 @@ object GroupLogic {
 
     /** Grup kartındaki kısa özet: "Normal", "2 sessizde", "Donduruldu", "Süreli sessiz" ... */
     fun summary(group: AppGroup, rules: Map<String, AppRule>, now: Long): String {
-        if (group.members.isEmpty()) return "Boş grup"
+        if (group.members.isEmpty()) return Tx.t(R.string.group_empty)
         val s = ruleState(group.members, rules, now)
         val n = group.members.size
         val parts = buildList {
             when {
-                s.frozenCount == n -> add("Donduruldu")
-                s.frozenCount > 0 -> add("${s.frozenCount} donduruldu")
+                s.frozenCount == n -> add(Tx.t(R.string.group_all_frozen))
+                s.frozenCount > 0 -> add(Tx.t(R.string.group_n_frozen, s.frozenCount))
             }
             when {
-                s.mutedCount == n -> add("Tümü sessizde")
-                s.mutedCount > 0 -> add("${s.mutedCount} sessizde")
+                s.mutedCount == n -> add(Tx.t(R.string.group_all_muted))
+                s.mutedCount > 0 -> add(Tx.t(R.string.group_n_muted, s.mutedCount))
             }
             when {
-                s.snoozedCount == n -> add("Süreli sessiz")
-                s.snoozedCount > 0 -> add("${s.snoozedCount} süreli sessiz")
+                s.snoozedCount == n -> add(Tx.t(R.string.reason_snooze))
+                s.snoozedCount > 0 -> add(Tx.t(R.string.group_n_snoozed, s.snoozedCount))
             }
             when {
-                s.netBlockedCount == n -> add("İnternet kesili")
-                s.netBlockedCount > 0 -> add("${s.netBlockedCount} internet kesili")
+                s.netBlockedCount == n -> add(Tx.t(R.string.group_all_offline))
+                s.netBlockedCount > 0 -> add(Tx.t(R.string.group_n_offline, s.netBlockedCount))
             }
         }
-        return if (parts.isEmpty()) "Normal" else parts.joinToString(" · ")
+        return if (parts.isEmpty()) Tx.t(R.string.normal) else parts.joinToString(" · ")
     }
 
     /** İkon önizlemesi: en fazla [max] ikon + kalan sayısı (+N). */
@@ -92,15 +95,15 @@ object GroupLogic {
         else members.take(max) to members.size - max
     }
 
-    /** Bir uygulamanın bulunduğu grupların adları (detay başlığı: "Alışveriş grubunda"). */
+    /** Bir uygulamanın bulunduğu grupların adları (detay başlığı). */
     fun groupsOf(pkg: String, groups: List<AppGroup>): List<AppGroup> = groups.filter { pkg in it.members }
 
     fun membershipLine(pkg: String, groups: List<AppGroup>): String? {
         val names = groupsOf(pkg, groups).map { it.name }
         return when (names.size) {
             0 -> null
-            1 -> "${names[0]} grubunda"
-            else -> "${names.size} grupta"
+            1 -> Tx.t(R.string.in_one_group, names[0])
+            else -> Tx.t(R.string.in_n_groups, names.size)
         }
     }
 }
@@ -149,18 +152,18 @@ object UninstallPlanner {
         val names = (plan.silent + plan.systemDialog).map { it.label }
         append(
             when {
-                names.isEmpty() -> "Kaldırılabilecek uygulama yok."
-                names.size <= 4 -> names.joinToString(", ") + " kaldırılacak."
-                else -> names.take(3).joinToString(", ") + " ve ${names.size - 3} uygulama daha kaldırılacak."
+                names.isEmpty() -> Tx.t(R.string.uninst_none)
+                names.size <= 4 -> Tx.t(R.string.uninst_will, names.joinToString(", "))
+                else -> Tx.p(R.plurals.uninst_will_more, names.size - 3, names.take(3).joinToString(", "), names.size - 3)
             },
         )
-        if (plan.silent.isNotEmpty()) append(" Tek onayla arka arkaya kaldırılır; uygulama verileri silinir.")
-        if (plan.systemDialog.isNotEmpty()) append(" Her uygulama için Android'in kaldırma ekranı sırayla açılacak.")
+        if (plan.silent.isNotEmpty()) append(Tx.t(R.string.uninst_silent_note))
+        if (plan.systemDialog.isNotEmpty()) append(Tx.t(R.string.uninst_dialog_note))
         if (plan.skipped.isNotEmpty()) {
             append("\n\n")
             append(
-                if (plan.skipped.size == 1) "${plan.skipped[0].label} telefonun çalışması için gerekli olduğundan atlanacak."
-                else "${plan.skipped.size} uygulama telefonun çalışması için gerekli olduğundan atlanacak.",
+                if (plan.skipped.size == 1) Tx.t(R.string.uninst_skipped_one, plan.skipped[0].label)
+                else Tx.p(R.plurals.uninst_skipped_many, plan.skipped.size, plan.skipped.size),
             )
         }
     }
@@ -168,10 +171,10 @@ object UninstallPlanner {
     /** Sonuç özeti: "3 uygulama kaldırıldı", "2 kaldırıldı, 1 kaldırılamadı: X" ... */
     fun summary(removed: List<String>, failed: List<String>, skipped: Int = 0): String {
         val parts = mutableListOf<String>()
-        if (removed.isNotEmpty()) parts += if (failed.isEmpty() && skipped == 0) "${removed.size} uygulama kaldırıldı" else "${removed.size} kaldırıldı"
-        if (failed.isNotEmpty()) parts += "${failed.size} kaldırılamadı" + if (failed.size <= 2) " (${failed.joinToString(", ")})" else ""
-        if (skipped > 0) parts += "$skipped atlandı"
-        return if (parts.isEmpty()) "Hiçbir uygulama kaldırılmadı" else parts.joinToString(", ")
+        if (removed.isNotEmpty()) parts += if (failed.isEmpty() && skipped == 0) Tx.p(R.plurals.uninst_sum_removed_all, removed.size, removed.size) else Tx.p(R.plurals.uninst_sum_removed, removed.size, removed.size)
+        if (failed.isNotEmpty()) parts += Tx.p(R.plurals.uninst_sum_failed, failed.size, failed.size) + if (failed.size <= 2) " (${failed.joinToString(", ")})" else ""
+        if (skipped > 0) parts += Tx.p(R.plurals.uninst_sum_skipped, skipped, skipped)
+        return if (parts.isEmpty()) Tx.t(R.string.uninst_sum_none) else parts.joinToString(", ")
     }
 }
 

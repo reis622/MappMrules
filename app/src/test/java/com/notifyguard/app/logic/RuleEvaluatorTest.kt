@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RuleEvaluatorTest {
+    init { com.notifyguard.app.TestResources.install("tr") }
+
     private val now = 10_000_000L
     private val msg = NotifContent(title = "Annem", text = "Akşam yemeğe gel")
 

@@ -1,5 +1,8 @@
 package com.notifyguard.app.logic
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -51,14 +54,14 @@ object ProfileScheduleEvaluator {
     }
 
     fun formatDays(mask: Int): String = when (mask and ALL_DAYS) {
-        ALL_DAYS -> "Her gün"
-        WEEKDAYS -> "Pzt–Cum"
-        WEEKEND -> "Cts–Paz"
-        0 -> "Gün yok"
+        ALL_DAYS -> Tx.t(R.string.days_every)
+        WEEKDAYS -> Tx.t(R.string.days_weekdays)
+        WEEKEND -> Tx.t(R.string.days_weekend)
+        0 -> Tx.t(R.string.days_none)
         else -> DayOfWeek.entries.filter { mask and dayBit(it) != 0 }.joinToString(", ") { DAY_SHORT[it.value - 1] }
     }
 
-    val DAY_SHORT = listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cts", "Paz")
+    val DAY_SHORT: List<String> get() = listOf(Tx.t(R.string.day_mon), Tx.t(R.string.day_tue), Tx.t(R.string.day_wed), Tx.t(R.string.day_thu), Tx.t(R.string.day_fri), Tx.t(R.string.day_sat), Tx.t(R.string.day_sun))
 
     fun formatMinute(m: Int): String = "%02d:%02d".format(m / 60, m % 60)
 }

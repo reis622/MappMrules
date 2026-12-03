@@ -1,5 +1,8 @@
 package com.notifyguard.app.widget
 
+import com.notifyguard.app.R
+import com.notifyguard.app.Tx
+
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -57,20 +60,20 @@ class WidgetConfigureActivity : ComponentActivity() {
             NotifyGuardTheme {
                 val groups by repo.groups.collectAsState(initial = null)
                 Column(Modifier.fillMaxSize().background(Ng.Bg).safeDrawingPadding().padding(16.dp)) {
-                    Text("Widget için grup seç", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ng.Text)
-                    Text("Seçtiğin grubun uygulamaları ana ekranda görünür. Gruptaki değişiklikler widget'a otomatik yansır.",
+                    Text(Tx.t(R.string.widget_pick_group), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ng.Text)
+                    Text(Tx.t(R.string.widget_pick_text),
                         fontSize = 12.sp, color = Ng.Secondary, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                     val list = groups
                     if (list != null && list.isEmpty()) {
-                        Text("Henüz grup yok. Widget şimdilik boş görünür; MappMrules'te grup oluşturduğunda ilk grup otomatik gösterilir.",
+                        Text(Tx.t(R.string.widget_cfg_empty),
                             fontSize = 13.sp, color = Ng.Secondary)
                         Spacer(Modifier.height(16.dp))
-                        Button({ finishWith(null) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text("Widget'ı ekle") }
+                        Button({ finishWith(null) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ng.Accent)) { Text(Tx.t(R.string.widget_add)) }
                         OutlinedButton({
                             finishWith(null)
                             startActivity(Intent(this@WidgetConfigureActivity, MainActivity::class.java)
                                 .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_GROUPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }, Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("MappMrules'te grup oluştur", color = Ng.ActiveIcon) }
+                        }, Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(Tx.t(R.string.widget_create_group), color = Ng.ActiveIcon) }
                     }
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(list.orEmpty(), key = { it.id }) { g ->
@@ -80,7 +83,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 .clickable { finishWith(g.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(g.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ng.Text)
-                                    Text("${g.size} uygulama", fontSize = 12.sp, color = Ng.Secondary)
+                                    Text(Tx.p(R.plurals.n_apps, g.size, g.size), fontSize = 12.sp, color = Ng.Secondary)
                                 }
                                 g.members.take(4).forEach { AppIcon(it, 26.dp); Spacer(Modifier.width(4.dp)) }
                             }

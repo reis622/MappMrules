@@ -1,5 +1,7 @@
 package com.notifyguard.app.widget
 
+import com.notifyguard.app.Tx
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -114,14 +116,14 @@ class GroupWidgetProvider : AppWidgetProvider() {
 
             if (group == null) {
                 rv.setTextViewText(R.id.widget_title, context.getString(R.string.widget_default_title))
-                rv.setTextViewText(R.id.widget_subtitle, "Henüz grup yok")
+                rv.setTextViewText(R.id.widget_subtitle, Tx.t(R.string.no_groups_yet))
                 rv.setTextViewText(R.id.widget_empty, context.getString(R.string.widget_empty_no_groups))
                 rv.setViewVisibility(R.id.widget_empty, View.VISIBLE)
                 rv.setViewVisibility(R.id.widget_row1, View.GONE)
                 rv.setViewVisibility(R.id.widget_row2, View.GONE)
             } else {
                 rv.setTextViewText(R.id.widget_title, group.name)
-                rv.setTextViewText(R.id.widget_subtitle, "MappMrules · ${existing.size} uygulama")
+                rv.setTextViewText(R.id.widget_subtitle, Tx.p(R.plurals.widget_subtitle_n, existing.size, existing.size))
                 if (existing.isEmpty()) {
                     rv.setTextViewText(R.id.widget_empty, context.getString(R.string.widget_empty_group))
                     rv.setViewVisibility(R.id.widget_empty, View.VISIBLE)
@@ -145,7 +147,7 @@ class GroupWidgetProvider : AppWidgetProvider() {
                         rv.setViewVisibility(R.id.widget_icon7, View.GONE)
                         rv.setViewVisibility(R.id.widget_more7, View.VISIBLE)
                         rv.setTextViewText(R.id.widget_more7, "+${layout.overflow}")
-                        rv.setContentDescription(SLOT[i], "${layout.overflow} uygulama daha")
+                        rv.setContentDescription(SLOT[i], Tx.p(R.plurals.widget_more_n, layout.overflow, layout.overflow))
                         rv.setOnClickPendingIntent(SLOT[i], openAppIntent(context, appWidgetId, group.id))
                     }
                 }
